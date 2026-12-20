@@ -24,6 +24,10 @@ A session check must never revive an expired session. The procedure matches the 
 
 ## Database design and access
 
+**Treat the database as a black-box API. Separate data access from business logic by giving each endpoint one responsibility.**
+
+The application decides which operation to call and when. Each endpoint defines who may call it, what inputs it accepts, what it returns or changes, and how it reports failure. Callers can rely on that contract even when the underlying tables or queries change.
+
 All runtime SQL goes through named stored procedures. Use `DB_class::call_stored_procedure` with a fixed procedure name and bound values. Keep API, administrator and shared routines in separate groups so setup can grant each account only the calls it needs.
 
 ### Why use stored procedures
