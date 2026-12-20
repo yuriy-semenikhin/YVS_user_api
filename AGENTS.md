@@ -1,5 +1,7 @@
 # Project instructions
 
+Apply the [engineering principles](PRINCIPLES.md) before editing. Review responsibility boundaries, descriptive names and comments with every change.
+
 - Do not generate application code unless explicitly instructed.
 - Read `PRINCIPLES.md`; use root `PROJECT_MAP.md` and only relevant component maps.
 - Consult `PROJECT_LOG.md` and indexed original discussions when prior decisions matter.

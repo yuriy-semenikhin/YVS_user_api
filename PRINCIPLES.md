@@ -1,5 +1,24 @@
 # Project principles
 
+## Single responsibility and clear naming
+
+A change to one rule should have one obvious place to make it.
+
+- Give each class one reason to change and each function, method or stored procedure one clear operation. Split unrelated actions selected by a flag or operation code into named operations.
+- Name operations with a verb and a specific subject. Name parameters and variables for what they represent, including units when relevant. Follow the project's naming conventions.
+- Keep workflow decisions in the application layer, request and response handling at the HTTP boundary, and data integrity and access restrictions in the database. Keep connection helpers focused on database calls. Choose one authoritative implementation for each rule and have callers reuse it.
+- Keep dependencies small and explicit. Add an abstraction only when it solves a concrete problem. Preserve independent permission checks at each trust boundary.
+
+## Writing good comments
+
+Explain why a decision matters where a future maintainer might reasonably change it. Document surprising constraints, security assumptions, side effects and edge cases close to the code they affect. Use clear names for routine steps. Update or remove stale comments whenever behavior changes. Keep secrets and personal data out of examples.
+
+## Project example
+
+Keep service approval and rejection separate. A rule for how long a previous token remains valid belongs in one token validation operation. A useful comment explains why the overlap exists, for example `// Concurrent requests may still carry the previous token while the client saves its replacement.` Keep the duration in the implementation so the comment cannot drift from it.
+
+## Project requirements
+
 Current sources: [technical task](technical_task.md) and explicit user corrections
 recorded in the [project log](PROJECT_LOG.md). Proposals remain proposals.
 

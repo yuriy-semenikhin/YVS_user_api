@@ -1,5 +1,11 @@
 # Project log
 
+## Engineering guidance update
+
+Added single responsibility, clear naming, minimal dependencies and comment quality to [the principles](PRINCIPLES.md). Business workflows can remain in application code. Each rule has one authoritative implementation.
+
+## Earlier records
+
 Chronological summaries; these do not replace original conversations. All entries
 below are dated 2026-09-18; exact message timestamps are unavailable.
 
