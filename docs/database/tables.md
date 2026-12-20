@@ -1,3 +1,5 @@
+> Archived draft 001. See [current requirements](../../PRINCIPLES.md) before working on the database.
+
 # Table dictionary — revision 001
 
 See [SQL](../../database/migrations/001_initial_schema.sql). All DATETIME values

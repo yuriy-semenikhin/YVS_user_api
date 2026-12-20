@@ -1,42 +1,27 @@
-# API contract planning
+# HTTP API v1
 
-Source: [task section 9](../technical_task.md#9-api-structure), supplemented by
-our password-age and count decisions. Paths and detailed contracts below remain
-proposals; transport requirements are specified.
+Send HTTPS requests from the service backend. Every endpoint requires
+`X-Service-ID: <decimal id>` and `Authorization: Bearer <64 lowercase hex characters>`.
+Use application/json for POST bodies (8192 bytes maximum). Keep credentials out of URLs and browser code.
 
-Use backend-only JSON over HTTPS under `/api/v1/`. Require `Authorization: Bearer
-<service_token>` and `X-Service-ID: <service_id>`. Send passwords and session
-credentials in JSON bodies, never URLs. Return UTC ISO 8601 timestamps.
+| Request | JSON input | Successful fields in addition to status=ok |
+|---|---|---|
+| POST /api/v1/users | password | user_id (201, no session) |
+| POST /api/v1/sessions | user_id, password | session_id, expires_at, password_change_suggested |
+| POST /api/v1/sessions/check | user_id, session_id | expires_at, password_change_suggested |
+| GET /api/v1/users/{user_id}/sessions/count | none | active_sessions |
 
-| Proposed operation | Input | Successful response fields |
-| --- | --- | --- |
-| POST `/api/v1/users` | password | status, user_id |
-| POST `/api/v1/sessions` | user_id, password | status, session_id, expires_at, password_change_suggested |
-| POST `/api/v1/sessions/check` | user_id, session_id | status, expires_at, password_change_suggested |
-| GET `/api/v1/users/{user_id}/sessions/count` | user_id in path | status, active_sessions |
+IDs are 32 lowercase hex characters for users and 64 for sessions. New passwords are 12–1024 bytes. Times use UTC ISO 8601. A successful check extends expiry by 15 days. An advisory after six calendar months never blocks login.
 
-Registration generates an alphanumeric ID, stores the password hash and its set
-date, and binds the user to the authenticated service. No automatic session on
-registration is the task's proposal. Login preserves other active sessions.
-Successful session checks refresh activity; counting never does.
+**Process new_token on every response, including errors.** Store it immediately and atomically in the backend. A request using the old token during the ten-second overlap receives the same replacement. Coordinate workers so a delayed response cannot overwrite a more recent replacement. Never forward a service token to end users.
 
-Per-user counts are the current delegated default: a narrower query, not a
-measured performance guarantee. Service-wide metrics are not required now.
+Example login body
+```json
+{"user_id":"0123456789abcdef0123456789abcdef","password":"example only, replace me"}
+```
+Example session check failure
+```json
+{"status":"authentication_required"}
+```
 
-`password_change_suggested` is the documented response default for the confirmed
-six-month advisory. It never blocks login or session access. See
-[authentication](authentication.md) for the threshold and scope.
-
-Return consistent statuses from the task: `ok`, `authentication_required`,
-`invalid_credentials`, `invalid_service_token`, `invalid_request`,
-`user_not_found`, `server_error`. Use appropriate HTTP codes; HTTP 401 for invalid
-user sessions is the existing default. A service shows the login prompt; the API
-makes no password-request callback. Enforce ownership on every operation.
-
-Successful authenticated responses may include `new_token` and
-`token_confirmation_required`. The [rotation proposal](services.md) confirms by
-using the replacement, not a separate confirmation endpoint.
-
-Previously suggested logout, password-change, bulk-revocation and administrative
-reset endpoints remain optional additions with unspecified contracts, not part
-of the four proposed core routes. No provider routes or mixed login methods now.
+Errors use status. A 401 invalid_service_token means check service credentials and IP policy. A 401 invalid_credentials means login failed. A 401 authentication_required means prompt the user to log in. Counts return 404 user_not_found for an unknown or foreign user. Other responses include 400 invalid_request, 403 https_required, 404 not_found, 405 method_not_allowed, 409 retry, 415 json_required, 422 password_length, 429 rate_limited, 500 server_error and 503 setup_incomplete.

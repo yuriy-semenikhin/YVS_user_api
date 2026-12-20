@@ -1,3 +1,5 @@
+> Archived draft 001. See [current requirements](../../PRINCIPLES.md) before working on the database.
+
 # Schema migrations
 
 [001_initial_schema.sql](001_initial_schema.sql) creates the four initial tables

@@ -4,7 +4,11 @@
 
 Added single responsibility, clear naming, minimal dependencies and comment quality to [the principles](PRINCIPLES.md). Business workflows can remain in application code. Each rule has one authoritative implementation.
 
-## Earlier records
+## Current database policy
+
+The owner confirmed support for stored procedures. Runtime calls require them. The decision to avoid explicit transactions and manual locks is independent of host support. See [principles](PRINCIPLES.md) for role boundaries and the pending password migration.
+
+## Historical records, superseded where they conflict with the current policy
 
 Chronological summaries; these do not replace original conversations. All entries
 below are dated 2026-09-18; exact message timestamps are unavailable.
@@ -50,7 +54,7 @@ below are dated 2026-09-18; exact message timestamps are unavailable.
 - Replaced the tracked helper with a [placeholder template](src/Database/README.md).
   The working copy is ignored. Earlier commits still contain the original settings.
 
-## Outstanding decisions
+## Questions recorded in the earlier draft
 
 - Token confirmation sequence and endpoint contracts remain proposals explicitly
   labelled in the saved task. Earlier ten-minute grace/confirmation-endpoint defaults

@@ -16,5 +16,5 @@ tracked file. Rotate any credentials previously committed.
 
 The helper is not integrated. Future domain
 classes may extend it following the supplied usage example. Use MySQLi with safe
-input handling; no PDO, transactions or stored-procedure dependencies.
+input handling. Bind procedure parameters through MySQLi. The imported helper is a historical example only.
 See [database planning](../../docs/database.md) before implementation.

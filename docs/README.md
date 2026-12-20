@@ -1,11 +1,11 @@
 # Design documents
 
-The [saved specification](../technical_task.md) remains unchanged. These small
+Read [current principles](../PRINCIPLES.md) alongside the [technical task](../technical_task.md). These small
 sources integrate it with conversation decisions; proposals are labelled.
 
 - [Architecture](architecture.md): boundaries, class pattern and constraints.
 - [API](api.md): proposed routes, response fields and confirmed transport.
-- [Services](services.md): pending approval and rotation proposal.
+- [Services](services.md): pending approval and rotation and recovery.
 - [Authentication](authentication.md): local passwords and age advisory.
 - [Sessions](sessions.md): expiry, request-driven cleanup and per-user counts.
 - [Database](database.md): normalization, field dictionary, index choices and installation SQL.

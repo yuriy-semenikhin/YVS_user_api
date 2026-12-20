@@ -12,7 +12,7 @@ When processing an operation for a known, service-owned user, if
 last_session_cleanup_at is unset or older than 24 hours, remove that user's expired
 records and then update the cleanup timestamp. This is request-driven cleanup,
 not a required scheduler. On deletion failure do not mark cleanup successful.
-No transactions or stored procedures may be required.
+The procedure_delete_expired_user_sessions_if_due procedure performs cleanup before session operations.
 
 Count the user's unexpired sessions within the authenticated service, even before
 cleanup. Multiple sessions are allowed; no hard cap was requested.

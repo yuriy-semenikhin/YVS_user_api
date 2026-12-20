@@ -1,64 +1,42 @@
-# Project principles
+# User API engineering principles
 
-## Single responsibility and clear naming
+**A change to one rule should have one obvious place to make it.** Give each class one responsibility and each method or stored procedure one named operation. Keep the dependencies needed for that operation explicit.
 
-A change to one rule should have one obvious place to make it.
+## Who owns what
 
-- Give each class one reason to change and each function, method or stored procedure one clear operation. Split unrelated actions selected by a flag or operation code into named operations.
-- Name operations with a verb and a specific subject. Name parameters and variables for what they represent, including units when relevant. Follow the project's naming conventions.
-- Keep workflow decisions in the application layer, request and response handling at the HTTP boundary, and data integrity and access restrictions in the database. Keep connection helpers focused on database calls. Choose one authoritative implementation for each rule and have callers reuse it.
-- Keep dependencies small and explicit. Add an abstraction only when it solves a concrete problem. Preserve independent permission checks at each trust boundary.
+| When this changes | Change it here | Reason |
+| --- | --- | --- |
+| Request format, input shape, HTTP status or presentation | HTTP handler or view | A transport change should leave the workflow intact. |
+| Business decisions and the order of steps | Application or domain class | A workflow can coordinate several operations without embedding SQL. |
+| Connection, parameter binding and result handling | Database helper | Every caller should use the same safe way to execute a call. |
+| Which records an operation can read or change, and under what conditions | Stored procedure and schema constraints | Enforce data integrity where the data is read or written, across all callers. |
 
-## Writing good comments
+## Why use stored procedures
 
-Explain why a decision matters where a future maintainer might reasonably change it. Document surprising constraints, security assumptions, side effects and edge cases close to the code they affect. Use clear names for routine steps. Update or remove stale comments whenever behavior changes. Keep secrets and personal data out of examples.
+**Limit access.** Grant each runtime account `EXECUTE` only on the procedures it needs. Keep table privileges with a restricted routine owner. A compromised connection can still call granted routines, so each routine must restrict the rows, state changes and fields it exposes. The application must authenticate the caller before invoking it.
 
-## Project example
+**Keep a rule in one place.** PHP and future clients can call the same database operation. A change to its internal query should leave callers alone when its inputs and results stay the same.
 
-Keep service approval and rejection separate. A rule for how long a previous token remains valid belongs in one token validation operation. A useful comment explains why the overlap exists, for example `// Concurrent requests may still carry the previous token while the client saves its replacement.` Keep the duration in the implementation so the comment cannot drift from it.
+**Reduce round trips.** Keep related database work for one operation together. A conditional update and its result can travel in a single call. Measure performance when it matters. Combining unrelated actions behind an operation flag adds complexity without that benefit.
 
-## Project requirements
+## How a call works
 
-Current sources: [technical task](technical_task.md) and explicit user corrections
-recorded in the [project log](PROJECT_LOG.md). Proposals remain proposals.
+A session check must never revive an expired session. The procedure matches the service, user and session and checks expiry in the update itself. PHP decides whether to prompt for login from the result. Counting sessions is a separate read that never refreshes activity.
 
-1. Generate no application code without explicit instruction. Database design and MySQL DDL are now explicitly authorized; PHP application
-   implementation is not yet requested.
-2. Keep implementation simple for the owner's personal services and stated low
-   concurrency; add no architecture or features without a demonstrated need.
-3. Use object-oriented PHP, MySQL and MySQLi; no PDO. Choose and record the latest
-   stable PHP version when implementation starts.
-4. Do not depend on transactions or stored procedures: hosting does not support them.
-5. Isolate every user and session by service. Backend service credentials must
-   never become browser credentials.
-6. Support local passwords only now. Store password hashes and password_set_at;
-   suggest a change after six months without enforcing it. External login is
-   future scope only; those future accounts must not have a local password.
-7. Sessions expire after 15 days of inactivity; validate expiry independently of
-   cleanup, which is checked per user after 24 hours.
-8. Keep knowledge portable using project-relative links, focused maps and a compact
-   root index. Load only sources relevant to the task.
-9. Preserve original conversations separately from summaries. Mark missing history
-   explicitly; never reconstruct missing wording. Keep secrets out of shared records.
-10. Keep confirmed requirements, assistant defaults, proposals and open decisions
-    distinct. Update affected maps and the project log when they change.
+The application calls `procedure_refresh_active_user_session` by its fixed name. The database helper binds values separately from SQL. The procedure returns only what the caller needs. Use database-generated JSON when it already matches the public response and can be forwarded safely.
 
-11. Combine the saved specification with explicit conversation decisions; omissions
-    in the saved task do not erase password-age or local-only scope decisions.
-12. Track only the DB_class template with placeholders. Keep db_class.php local.
-    Follow its simple domain-class usage pattern; safe SQL handling is required,
-    but a prepared-statement rewrite is not mandated.
-13. Count active sessions per user within a service as the delegated default;
-    service-wide metrics are outside current scope. This is not a benchmark claim.
-14. Pending service requests require administrator approval before credentials
-    allow API access. Admin bootstrap remains open.
+## User API decisions
 
-The saved task proposes token confirmation and endpoint contracts; they are not
-finalized. See [open decisions](PROJECT_LOG.md#outstanding-decisions).
-Earlier [design notes](docs/legacy-design-notes.md) are historical, not authoritative.
+- **All runtime database access goes through stored procedures.** Use object-oriented PHP with MySQLi and `DB_class`. The API and administrator accounts have separate routine grants. Composer setup uses separate privileges to install the schema, create accounts and bootstrap the first administrator. Keep installation credentials out of runtime configuration.
+- **Concurrency is a separate decision.** Use conditional writes for the current operations. For example, rotate a token only if the expected generation still matches. Let MySQL handle ordinary statement locking. Avoid explicit transactions and manual locks for these flows. Revisit this decision if a future workflow requires several writes to succeed or fail together.
+- **Credential handling is a design requirement.** Centralize password derivation and verification in database routines so language clients never receive salts or password hashes. Use a vetted password derivation function with a fresh salt per password. A single SHA-256 digest is unsuitable. Confirm server support before implementing this change. The existing PHP hashing approach still needs migration.
+- **Isolation.** Scope users and sessions to a service. Keep service tokens on the backend. Approval precedes access. Rotate on the first authenticated call after three hours. For ten seconds the old token retrieves the same replacement. Recovery requires the service password and registered email confirmation. IP restrictions are optional.
+- **User accounts.** Support local passwords. Suggest a change after six months. Allow multiple sessions per user. A successful check extends activity, while counting never does. Enforce 15 days of inactivity independently of per-user cleanup every 24 hours. External login remains future work.
 
-Schema revision 001 is generated, not deployed. Its engine assumption, field
-definitions, normalized relationships and index rationale are in
-[the database design](docs/database.md). Assume restricted free hosting: MyISAM,
-control-panel import, no privileged features or background jobs. Actual execution
-is unverified; do not require further server details to advance this design.
+## Names and useful comments
+
+Use descriptive snake_case names for methods and parameters. Name procedures `procedure_verb_subject`. Prefer `service_id` or `agent_id` to an ambiguous abbreviation. Split unrelated actions into separate operations with their own permissions.
+
+Write comments near the decision they explain. Describe the constraint, failure mode or reason someone might otherwise remove a safeguard. If a comment just repeats the code, improve the name instead. Update the comment when the reason changes. Keep credentials and personal information out of examples.
+
+For example, above the rotation retry, explain that a concurrent request may have already issued the replacement. The retry must retrieve that token to avoid issuing a second one.

@@ -1,6 +1,6 @@
 # Database map
 
-Revision 001 generated; not executed or deployed. Four tables; MyISAM free-hosting baseline.
+See [current procedure requirements](../PRINCIPLES.md). The revision 001 references below describe the archived draft.
 
 - [Design index](../docs/database.md): choose only the source needed.
 - [Normalization](../docs/database/normalization.md): relationships and choices.

@@ -1,3 +1,5 @@
+> Archived draft 001. See [current requirements](../../PRINCIPLES.md) before working on the database.
+
 # Normalization and design choices
 
 ## Entities and relationships

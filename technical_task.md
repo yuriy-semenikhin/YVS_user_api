@@ -6,7 +6,7 @@ Create an API for user registration, login, and session tracking across multiple
 
 Provide a service registration request form and an admin section for approving registrations and generating initial service tokens.
 
-The project starts with this technical task only. No existing code, infrastructure, or classes are supplied.
+See the [design principles](PRINCIPLES.md) and [repository status](README.md).
 
 ## 2. Instructions for Codex
 
@@ -22,7 +22,7 @@ The project starts with this technical task only. No existing code, infrastructu
 * Write object-oriented PHP.
 * Use MySQL for data storage and MySQLi for database access.
 * Do not use PDO.
-* The hosting environment does not support database transactions or stored procedures. The implementation must work without them.
+* Use stored procedures for runtime database access with EXECUTE-only accounts. No explicit transactions or manual record locks.
 * Initially, the API serves the owner’s personal services, with no more than one concurrent user.
 * Keep database access methods reusable and business logic organized into relevant classes.
 
@@ -52,7 +52,7 @@ Every authenticated API request requires the service ID and a valid service toke
 
 ### Service request form
 
-Submitting the service name creates a pending registration request.
+Submit a service name, contact email, password and optional IP restrictions for approval.
 
 Pending services cannot perform authenticated API operations.
 
@@ -66,31 +66,11 @@ Provide:
 
 Approval assigns the service ID and generates the initial token. Display these credentials to the administrator for configuring the service.
 
-The initial administrator account creation method remains to be specified.
+Composer setup creates the first administrator. Approval activates the request ID.
 
 ## 6. Service Token Rotation
 
-Rotate service tokens when they are older than three hours and return the replacement as `new_token`.
-
-When a service connects using its previous token, request confirmation of the replacement.
-
-**Proposed confirmation sequence:**
-
-1. A request using the current token proceeds normally.
-2. If that token is older than three hours and no replacement awaits confirmation:
-
-   * Retain it as `previous_service_token`.
-   * Generate a replacement as `service_token`.
-   * Update `token_issued_at`.
-   * Return the replacement as `new_token`.
-3. A request using `previous_service_token` proceeds and receives:
-
-   * The existing replacement as `new_token`.
-   * `token_confirmation_required: true`.
-4. A subsequent request using the replacement confirms receipt. Clear `previous_service_token`.
-5. Reject tokens matching neither stored token.
-
-Keep only one unconfirmed replacement at a time. Under this proposal, the previous token remains valid until the replacement is used.
+At three hours, issue a replacement on the next authenticated call. Accept both tokens for ten seconds from issuance. Return the same new_token on previous-token requests during that window. See [recovery and IP rules](docs/services.md).
 
 ## 7. Users
 
@@ -109,7 +89,7 @@ A user may have multiple active sessions.
 
 Verify service ownership for every user operation.
 
-Use `password_hash()` to store passwords and `password_verify()` to verify them.
+Require database-side password derivation and verification as described in [the principles](PRINCIPLES.md). This remains an implementation gap.
 
 ## 8. User Sessions
 
@@ -156,7 +136,7 @@ The calling service prompts for a password and submits a login request.
 * Use consistent response fields and appropriate HTTP status codes.
 * Return timestamps in UTC using ISO 8601.
 
-### Proposed endpoints
+### Endpoints
 
 | Method | Endpoint                                 | Purpose                                 |
 | ------ | ---------------------------------------- | --------------------------------------- |
@@ -179,7 +159,7 @@ Session checking uses POST because it updates activity.
 
 **Response:** `status`, `user_id`
 
-Under this proposal, registration does not automatically create a session.
+Registration does not automatically create a session.
 
 ### Authenticate and create a session
 
@@ -219,7 +199,7 @@ An unknown or expired session returns `authentication_required`.
 
 **Response:** `status`, `active_sessions`
 
-This proposal counts sessions per user within one service. A service-wide count is not currently defined.
+This API counts sessions per user within one service. A service-wide count is not currently defined.
 
 ### Response statuses
 
@@ -233,7 +213,7 @@ This proposal counts sessions per user within one service. A service-wide count 
 | `user_not_found`          | User is unavailable within the authenticated service for a non-login operation |
 | `server_error`            | An internal failure prevented completion                                       |
 
-Successful authenticated responses may additionally include `new_token` and `token_confirmation_required` when required by token rotation.
+Any service-authenticated response can include `new_token`, including an operation error.
 
 ## 10. Implementation Requirements
 
@@ -271,7 +251,7 @@ Initial principles:
 1. Do not generate application code unless explicitly instructed.
 2. Keep the implementation simple and proportionate to the stated usage.
 3. Use object-oriented PHP and MySQLi.
-4. Do not depend on transactions or stored procedures.
+4. Require stored procedures and avoid explicit transactions.
 5. Isolate users and sessions by service.
 6. Keep project knowledge portable between machines and users.
 7. Organize maps for selective loading and reduced AI context usage.
@@ -351,17 +331,10 @@ Once implementation is authorized, verify that:
 * Unknown and expired sessions request authentication.
 * Scheduled per-user cleanup removes expired records.
 * Session counts exclude expired sessions regardless of cleanup timing.
-* Token rotation follows the agreed confirmation sequence.
+* Token rotation follows the ten-second overlap rule.
 * Relevant project components can be located without loading every map.
 * Complete available conversation records remain accessible alongside summaries.
 
-## 14. Outstanding Decisions
+## 14. Current decisions
 
-Confirm before implementing the affected behaviour:
-
-* The proposed token confirmation sequence.
-* The proposed endpoint paths, inputs, and responses.
-* Whether session counts are per user only or also per service.
-* How the initial administrator account is created.
-
-**Current stage: technical task refinement. Application code generation is not authorized.**
+See the [project log](PROJECT_LOG.md) and [API contract](docs/api.md).

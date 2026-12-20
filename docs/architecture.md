@@ -1,10 +1,9 @@
 # Architecture
 
 Current design combines the [saved task](../technical_task.md) with the
-[discussion decisions](../PRINCIPLES.md). No runnable application exists.
+[discussion decisions](../PRINCIPLES.md). This branch documents the target design. The implementation is separate.
 
-Use object-oriented PHP with MySQLi and MySQL, no PDO, transactions or stored
-procedures. Initial usage is the owner's personal services with at most one
+Use object-oriented PHP and MySQLi to call stored procedures for every runtime database operation. See [the design rationale](../PRINCIPLES.md#why-use-stored-procedures). Initial usage is the owner's personal services with at most one
 concurrent user; this does not preclude overlapping backend requests. Keep
 update/retry handling proportionate and avoid unnecessary layers.
 

@@ -1,16 +1,22 @@
-# Project instructions
+# Working on User API
 
-Apply the [engineering principles](PRINCIPLES.md) before editing. Review responsibility boundaries, descriptive names and comments with every change.
+Read [PRINCIPLES.md](PRINCIPLES.md) for the architecture and its rationale. Use [the project map](PROJECT_MAP.md) to find the relevant component. Read its focused documentation and check [the project log](PROJECT_LOG.md) for prior decisions. Generate application code only when explicitly requested.
 
-- Do not generate application code unless explicitly instructed.
-- Read `PRINCIPLES.md`; use root `PROJECT_MAP.md` and only relevant component maps.
-- Consult `PROJECT_LOG.md` and indexed original discussions when prior decisions matter.
-- Separate confirmed requirements from proposals and unresolved questions.
-- Follow the saved technical task; no transactions or stored-procedure dependencies.
-- Update affected documentation when requirements or implementation change.
-- Preserve complete available conversations independently of summaries, one file
-  per conversation. Preserve wording, speaker roles, order and available timestamps.
-- Never replace transcripts with summaries or invent missing history. Mark gaps
-  and import exports when full history is unavailable. Never copy credentials.
-- Keep indexes compact and links relative. Read transcript sections only when
-  needed; the small log and maps provide routine context.
+## Before editing
+
+Explain what will change, why it is needed and which component owns the rule. Trace one existing call from entry point to result. Identify the caller, required permissions and expected behavior before choosing where to edit.
+
+## When changing a database operation
+
+1. Reuse an existing procedure if its purpose and permissions match. Otherwise define one narrowly named operation, following the style of `procedure_refresh_active_user_session`. Document inputs, permitted rows, output and failure behavior.
+2. Keep workflow decisions in the application. Use a fixed procedure name and bind values through the database helper. Never accept a procedure name or raw SQL from a request.
+3. Enforce ownership and state conditions in the database operation. Return only required fields. Grant execution only to the appropriate role. Keep schema installation and grants separate from runtime calls.
+4. Use names that explain what happens. Add a comment wherever a future maintainer needs to know why a constraint or unusual step exists.
+
+## Before handing back the work
+
+Finish the rewrite before testing. Exercise the intended operation, invalid input and denied access. For permission changes, verify the runtime account cannot read tables directly or call unrelated procedures. Report what you changed, why, what you verified and any untested assumptions.
+
+Update affected specifications, maps and the project log together. Keep links relative. Distinguish current requirements, implementation gaps and historical decisions. When publishing documentation separately, check the actual target branch for conflicting guidance.
+
+Preserve available conversations separately from summaries, one file per conversation. Keep wording, speakers, order and available timestamps. Mark gaps and redactions, never invent history or copy credentials, and keep sensitive material out of public commits. Maintain the [conversation index](chats/CHAT_HISTORY.md).

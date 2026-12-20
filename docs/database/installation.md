@@ -1,3 +1,5 @@
+> Archived draft 001. See [current requirements](../../PRINCIPLES.md) before working on the database.
+
 # Schema installation
 
 ## Before importing

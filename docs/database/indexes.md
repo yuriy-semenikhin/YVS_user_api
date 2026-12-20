@@ -1,3 +1,5 @@
+> Archived draft 001. See [current requirements](../../PRINCIPLES.md) before working on the database.
+
 # Index design and query shapes
 
 All indexes in revision 001 are listed below. They enforce uniqueness or support

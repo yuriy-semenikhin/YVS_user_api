@@ -1,35 +1,9 @@
-# Services and token handling
+# Service lifecycle
 
-Source: [task sections 4–6](../technical_task.md#4-services).
+Request a service at / with a name, recovery email, password and optional list of IP addresses or CIDRs. Each name/email pair is unique. An email can serve multiple independent services. The numeric request ID becomes usable only upon approval.
 
-A form accepts a service name and creates a pending request. Pending services
-cannot use authenticated API operations. Admin approval assigns the operational
-service ID and creates the initial alphanumeric token for backend configuration.
-Distinguish any pending-request row key from that operational identity in schema design.
+Use /admin for approval, rejection, disabling, enabling, replacement and saving IP restrictions. Save network edits separately before approval. Disabling blocks all API calls. Enabling or resetting issues a fresh token with no overlap. Existing user sessions retain their own expiry.
 
-Require service ID and token on authenticated operations. Service credentials
-are distinct from user session credentials. Rotate lazily when a token is older
-than three hours and return `new_token`.
+At three hours, the next authenticated call conditionally replaces the current token. The generation check makes competing requests converge on the same replacement. The database clock starts the ten-second overlap at issuance. Previous-token calls receive the current token without extending that window. See [client requirements](api.md).
 
-## Current proposal, not finalized
-
-- If no replacement awaits confirmation, preserve the old token, generate one
-  replacement, update its issue time and return it.
-- A previous-token request proceeds and receives the same `new_token` plus
-  `token_confirmation_required: true`; do not generate competing replacements.
-- A request using the replacement confirms receipt and clears the previous token.
-- Reject tokens matching neither value. Under this proposal, previous-token
-  validity has no fixed grace deadline while confirmation is outstanding.
-
-This saved proposal supersedes the earlier assistant's ten-minute grace and
-separate confirmation endpoint as the current design candidate. Do not silently
-combine the two protocols. Finalization and safe update/retry behavior without
-transactions remain open. Schema revision 001 stores exact service tokens recoverably for retry delivery;
-see [storage tradeoff](database/normalization.md). Conditional token_version
-updates support competing requests without transactions, as described in
-[database writes](database/operations.md). PHP integration remains pending.
-
-Core admin scope: login, pending list, approval and initial credential display.
-Bootstrap remains open. Earlier suggestions for disabling services, resetting
-credentials, revocation and audit management are optional extensions, not
-implemented or required by the saved core task.
+For a missed rotation use /recover with the service ID and password. A single-use 15-minute link goes to the registered address. The browser reads the fragment locally. An explicit POST invalidates both prior tokens and displays the replacement once. A newer recovery request supersedes the earlier one. IP policy applies to API traffic. Recovery does not change it. Contact the administrator if recovery fails.

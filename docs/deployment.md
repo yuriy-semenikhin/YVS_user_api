@@ -1,23 +1,7 @@
-# Deployment planning
+# Deployment requirements
 
-No deployable application exists. Use the latest stable PHP release when
-implementation begins and record its exact version; require MySQLi and MySQL.
-Hosting does not support transactions or stored procedures. No framework or
-additional runtime dependency is selected.
+The published design requires MySQL stored procedures and per-routine grants. The earlier control-panel-only deployment plan is obsolete. Do not deploy the revision 001 schema by itself.
 
-Serve only public/ and keep source, templates, configuration, documentation and
-runtime logs outside public access. Exclude public-folder README notes from a
-production artifact or deny access to them. Supply database credentials through
-private configuration; do not use the imported helper's original project settings.
+Composer setup needs installation privileges to create the schema, routines, locked routine owner, restricted runtime accounts and first administrator. Keep setup credentials separate from runtime configuration. Verify that API and administrator accounts can execute only their respective routines and cannot query tables directly.
 
-Specify HTTPS configuration, PHP extensions, schema setup, private runtime write
-permissions, and initial administrator bootstrap during implementation. Add
-operational commands only when needed. Request-driven per-user cleanup does not
-require a background scheduler. No installation/startup commands exist yet.
-
-Hosting assumption: restricted free shared hosting. Primary database installation
-is through the host's control panel/phpMyAdmin; shell and remote MySQL access
-are optional, not requirements. Use the MyISAM schema without foreign keys,
-transactions, procedures, triggers, events or background workers. Any PHP version
-selection must also respect the host's available runtime; record a limitation
-if the latest stable release is unavailable rather than claiming it is installed.
+Expose only public/ over HTTPS. Keep credentials, logs and private application files outside the web root. Verify the database password derivation capability and mail delivery on the target server before deployment.

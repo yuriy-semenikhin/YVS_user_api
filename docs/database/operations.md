@@ -1,6 +1,8 @@
+> Archived draft 001. See [current requirements](../../PRINCIPLES.md) before working on the database.
+
 # Writes, invariants and failure handling
 
-No transactions, stored procedures, triggers or scheduled events are required.
+This historical draft predates the required procedure interface.
 The DDL enforces keys/types; PHP must enforce relationships and state invariants.
 This is a design contract for later code, not already-implemented behavior.
 

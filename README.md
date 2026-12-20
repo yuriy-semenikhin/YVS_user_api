@@ -5,7 +5,7 @@ with an administrator interface for service management. Current authentication
 scope is local passwords only; external-provider login is a future consideration.
 
 Status: documentation, a [database helper template](src/Database/README.md), and a generated
-[initial MySQL schema](database/migrations/001_initial_schema.sql). The schema is
+[archived schema draft, unsuitable for installation](database/migrations/001_initial_schema.sql). The schema is
 not deployed or execution-tested; the helper is not integrated. No runnable PHP
 application, dependencies or test suite yet. See the [database design](docs/database.md).
 
@@ -17,5 +17,4 @@ application, dependencies or test suite yet. See the [database design](docs/data
 4. Read [conversation history](chats/CHAT_HISTORY.md) for decisions and their context.
 5. See the [documentation index](docs/README.md) for implementation planning.
 
-Implementation code requires an explicit user instruction. Framework, PHP/MySQL
-versions, dependencies, and hosting choices remain undecided.
+Implementation code requires an explicit user instruction. The target host must support MySQL stored procedures and routine grants.
