@@ -1,5 +1,9 @@
 # Project log
 
+## Single responsibility in application code
+
+Apply the [same ownership rule](PRINCIPLES.md#single-responsibility) across languages. Keep state changes explicit and separate from rendering.
+
 ## Cross-machine documentation
 
 Synchronize reviewed principles, agent instructions and session records with GitHub. See the [decision summary](chats/engineering-decisions.md).

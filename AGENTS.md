@@ -10,6 +10,8 @@ Explain the intended behavior, why it is needed and where the rule belongs. Trac
 
 For each stored procedure, check the exact `procedure_verb_subject` name and which roles have `EXECUTE`. Verify that the application handles a denied call safely.
 
+Review responsibilities in every language you touch. Trace one operation from its entry point. Check whether the names reveal side effects, whether an unrelated policy change would require editing the same function, and whether the same rule is implemented elsewhere.
+
 ## Verify and synchronize
 
 Finish the requested rewrite before testing. Follow the [project checks](PRINCIPLES.md#testing-and-verification). Report actual results and remaining uncertainty.

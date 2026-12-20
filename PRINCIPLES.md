@@ -18,7 +18,11 @@ Use object-oriented PHP, MySQLi and MySQL. Keep versioned JSON routes separate f
 
 ## Single responsibility
 
-A change to one rule should have one obvious place to make it. Give each class one reason to change and each method or procedure a single named operation. Keep workflow decisions in application code, input and response formatting at the HTTP boundary, and reusable database access in the helper.
+**Apply single responsibility in PHP, SQL, JavaScript, Python and every other language.** Give each module or class one reason to change and each function, method or procedure one clearly named job. A change to one rule should have one obvious place to make it.
+
+A workflow may coordinate several steps. Keep their order visible and delegate details that change independently. Name actions so callers can tell which ones write data, send messages or redirect. Keep related steps together when splitting them would only force readers to jump between files.
+
+A method named `render` should only display prepared data. Make state changes explicit in the request handler before rendering. Changing cookie policy should leave the page template and service approval logic untouched.
 
 A session check must never revive an expired session. The procedure matches the service, user and session and checks expiry in the update itself. PHP decides whether to prompt for login from the result. Counting sessions is a separate read that never refreshes activity.
 
