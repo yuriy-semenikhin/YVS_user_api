@@ -16,6 +16,12 @@ Keep service registration, approval and recovery forms simple and server-rendere
 
 Use object-oriented PHP, MySQLi and MySQL. Keep versioned JSON routes separate from admin forms. Business code decides which operation to request. The database enforces ownership and state conditions. Follow the [HTTP contract](docs/api.md) and [service lifecycle](docs/services.md).
 
+## Readability and maintenance
+
+A maintainer should be able to follow a request from input to outcome, predict what it changes and locate the rule behind each decision. Clear names show what happens. Comments preserve the reasons and constraints a future maintainer might otherwise miss.
+
+Judge responsibility by what can change independently. Several steps can serve one purpose, and even a short function can hide unrelated work. A mismatch between layers deserves investigation before anyone treats it as an architectural choice.
+
 ## Single responsibility
 
 **Apply single responsibility in PHP, SQL, JavaScript, Python and every other language.** Give each module or class one reason to change and each function, method or procedure one clearly named job. A change to one rule should have one obvious place to make it.

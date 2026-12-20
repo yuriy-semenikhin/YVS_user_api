@@ -7,3 +7,7 @@ Session summary. Original conversation timestamps were unavailable.
 - Synchronize reviewed project guidance and session records through GitHub. This decision supersedes the earlier local-only preference. Keep private material outside the public repository.
 
 See [project principles](../PRINCIPLES.md) for the current working conventions.
+
+## Comparing implementations
+
+Trace equivalent workflows across all layers before drawing conclusions. A partial review can support a finding about a specific operation. A project-wide verdict requires reading both projects in full.

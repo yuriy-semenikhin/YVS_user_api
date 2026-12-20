@@ -10,7 +10,13 @@ Explain the intended behavior, why it is needed and where the rule belongs. Trac
 
 For each stored procedure, check the exact `procedure_verb_subject` name and which roles have `EXECUTE`. Verify that the application handles a denied call safely.
 
-Review responsibilities in every language you touch. Trace one operation from its entry point. Check whether the names reveal side effects, whether an unrelated policy change would require editing the same function, and whether the same rule is implemented elsewhere.
+## Review the implementation
+
+Read the complete implementation of the operation before judging it. Trace inputs, decisions, side effects and failure paths across every layer. Follow a session check from the route through the procedure to the response. Compare its writes with the read-only session count.
+
+Check names and comments against actual behavior. Identify where each rule lives and what would need to change if that rule changed. Use project decisions, tests and history to distinguish deliberate design from unfinished work or later maintenance changes. Flag uncertain intent explicitly.
+
+Compare equivalent workflows using the same criteria. Read both complete implementations before making a project-wide comparison. If coverage is partial, name what you reviewed and limit conclusions to that scope.
 
 ## Verify and synchronize
 
