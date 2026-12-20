@@ -1,22 +1,19 @@
 # Working on User API
 
-Read [PRINCIPLES.md](PRINCIPLES.md) for the architecture and its rationale. Use [the project map](PROJECT_MAP.md) to find the relevant component. Read its focused documentation and check [the project log](PROJECT_LOG.md) for prior decisions. Generate application code only when explicitly requested.
+## Start here
 
-## Before editing
+Read [PRINCIPLES.md](PRINCIPLES.md) and check Git status before editing. Use [PROJECT_MAP.md](PROJECT_MAP.md) to select the relevant component and [PROJECT_LOG.md](PROJECT_LOG.md) to check decisions. Generate application code only on explicit request. Distinguish the published design from the implementation checkout.
 
-Explain what will change, why it is needed and which component owns the rule. Trace one existing call from entry point to result. Identify the caller, required permissions and expected behavior before choosing where to edit.
+## Make the change
 
-## When changing a database operation
+Explain the intended behavior, why it is needed and where the rule belongs. Trace an existing example before changing a shared interface. Preserve unrelated work. For a database change, identify the caller, inputs, authorized rows, results, side effects and required grants. Write comments explaining unusual constraints beside the code.
 
-1. Reuse an existing procedure if its purpose and permissions match. Otherwise define one narrowly named operation, following the style of `procedure_refresh_active_user_session`. Document inputs, permitted rows, output and failure behavior.
-2. Keep workflow decisions in the application. Use a fixed procedure name and bind values through the database helper. Never accept a procedure name or raw SQL from a request.
-3. Enforce ownership and state conditions in the database operation. Return only required fields. Grant execution only to the appropriate role. Keep schema installation and grants separate from runtime calls.
-4. Use names that explain what happens. Add a comment wherever a future maintainer needs to know why a constraint or unusual step exists.
+For each stored procedure, check the exact `procedure_verb_subject` name and which roles have `EXECUTE`. Verify that the application handles a denied call safely.
 
-## Before handing back the work
+## Verify and synchronize
 
-Finish the rewrite before testing. Exercise the intended operation, invalid input and denied access. For permission changes, verify the runtime account cannot read tables directly or call unrelated procedures. Report what you changed, why, what you verified and any untested assumptions.
+Finish the requested rewrite before testing. Follow the [project checks](PRINCIPLES.md#testing-and-verification). Report actual results and remaining uncertainty.
 
-Update affected specifications, maps and the project log together. Keep links relative. Distinguish current requirements, implementation gaps and historical decisions. When publishing documentation separately, check the actual target branch for conflicting guidance.
+Update affected maps, specifications and the project log together. Preserve available conversations separately from summaries, one file per conversation. Retain wording, roles, order and available timestamps. Mark gaps and redactions. Keep sensitive originals private and maintain the [conversation index](chats/CHAT_HISTORY.md).
 
-Preserve available conversations separately from summaries, one file per conversation. Keep wording, speakers, order and available timestamps. Mark gaps and redactions, never invent history or copy credentials, and keep sensitive material out of public commits. Maintain the [conversation index](chats/CHAT_HISTORY.md).
+Record meaningful decisions in `chats/`. Review the staged diff for secrets, personal details and unrelated changes. Synchronize reviewed guidance and notes with GitHub. Verify the destination branch contains the intended files. Keep unpublished application changes separate from documentation-only updates.

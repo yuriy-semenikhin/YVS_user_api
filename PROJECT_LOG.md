@@ -1,5 +1,9 @@
 # Project log
 
+## Cross-machine documentation
+
+Synchronize reviewed principles, agent instructions and session records with GitHub. See the [decision summary](chats/engineering-decisions.md).
+
 ## Engineering guidance update
 
 Added single responsibility, clear naming, minimal dependencies and comment quality to [the principles](PRINCIPLES.md). Business workflows can remain in application code. Each rule has one authoritative implementation.

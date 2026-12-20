@@ -1,0 +1,9 @@
+# Engineering decisions
+
+Session summary. Original conversation timestamps were unavailable.
+
+- Keep each rule in one identifiable place. Use descriptive names and explain the purpose and conventions of shared operations.
+- All runtime SQL uses procedure calls by design. Application code owns workflows. Database-side password verification remains a migration requirement. The limited-hosting fallback described for Job Search Assistant does not apply here.
+- Synchronize reviewed project guidance and session records through GitHub. This decision supersedes the earlier local-only preference. Keep private material outside the public repository.
+
+See [project principles](../PRINCIPLES.md) for the current working conventions.

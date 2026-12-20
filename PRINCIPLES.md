@@ -1,17 +1,32 @@
 # User API engineering principles
 
-**A change to one rule should have one obvious place to make it.** Give each class one responsibility and each method or stored procedure one named operation. Keep the dependencies needed for that operation explicit.
+## Project purpose
 
-## Who owns what
+Provide independent service backends with registration, local password authentication and sliding sessions. Keep each service’s users and credentials isolated.
 
-| When this changes | Change it here | Reason |
-| --- | --- | --- |
-| Request format, input shape, HTTP status or presentation | HTTP handler or view | A transport change should leave the workflow intact. |
-| Business decisions and the order of steps | Application or domain class | A workflow can coordinate several operations without embedding SQL. |
-| Connection, parameter binding and result handling | Database helper | Every caller should use the same safe way to execute a call. |
-| Which records an operation can read or change, and under what conditions | Stored procedure and schema constraints | Enforce data integrity where the data is read or written, across all callers. |
+## Coding style preferences
 
-## Why use stored procedures
+Preserve existing behavior unless a change is requested. Match nearby code and use plain PHP, HTML, CSS and JavaScript. Prefer explicit control flow when shorthand obscures intent. Keep changes small enough to review independently.
+
+## Design and UI principles
+
+Keep service registration, approval and recovery forms simple and server-rendered. Display new service tokens only to the intended recipient. Keep service tokens out of end-user browsers.
+
+## Architecture decisions
+
+Use object-oriented PHP, MySQLi and MySQL. Keep versioned JSON routes separate from admin forms. Business code decides which operation to request. The database enforces ownership and state conditions. Follow the [HTTP contract](docs/api.md) and [service lifecycle](docs/services.md).
+
+## Single responsibility
+
+A change to one rule should have one obvious place to make it. Give each class one reason to change and each method or procedure a single named operation. Keep workflow decisions in application code, input and response formatting at the HTTP boundary, and reusable database access in the helper.
+
+A session check must never revive an expired session. The procedure matches the service, user and session and checks expiry in the update itself. PHP decides whether to prompt for login from the result. Counting sessions is a separate read that never refreshes activity.
+
+## Database design and access
+
+All runtime SQL goes through named stored procedures. Use `DB_class::call_stored_procedure` with a fixed procedure name and bound values. Keep API, administrator and shared routines in separate groups so setup can grant each account only the calls it needs.
+
+### Why use stored procedures
 
 **Limit access.** Grant each runtime account `EXECUTE` only on the procedures it needs. Keep table privileges with a restricted routine owner. A compromised connection can still call granted routines, so each routine must restrict the rows, state changes and fields it exposes. The application must authenticate the caller before invoking it.
 
@@ -19,11 +34,9 @@
 
 **Reduce round trips.** Keep related database work for one operation together. A conditional update and its result can travel in a single call. Measure performance when it matters. Combining unrelated actions behind an operation flag adds complexity without that benefit.
 
-## How a call works
+### How to call a procedure
 
-A session check must never revive an expired session. The procedure matches the service, user and session and checks expiry in the update itself. PHP decides whether to prompt for login from the result. Counting sessions is a separate read that never refreshes activity.
-
-The application calls `procedure_refresh_active_user_session` by its fixed name. The database helper binds values separately from SQL. The procedure returns only what the caller needs. Use database-generated JSON when it already matches the public response and can be forwarded safely.
+Choose the procedure in code. Validate input, authorize the caller and pass typed values through the helper. Apply row and state restrictions inside the procedure. Return only the fields needed for that operation. Database-generated JSON can go directly to an API client when it matches the response contract and contains no internal data.
 
 ## User API decisions
 
@@ -33,10 +46,26 @@ The application calls `procedure_refresh_active_user_session` by its fixed name.
 - **Isolation.** Scope users and sessions to a service. Keep service tokens on the backend. Approval precedes access. Rotate on the first authenticated call after three hours. For ten seconds the old token retrieves the same replacement. Recovery requires the service password and registered email confirmation. IP restrictions are optional.
 - **User accounts.** Support local passwords. Suggest a change after six months. Allow multiple sessions per user. A successful check extends activity, while counting never does. Enforce 15 days of inactivity independently of per-user cleanup every 24 hours. External login remains future work.
 
-## Names and useful comments
+## Security principles
 
-Use descriptive snake_case names for methods and parameters. Name procedures `procedure_verb_subject`. Prefer `service_id` or `agent_id` to an ambiguous abbreviation. Split unrelated actions into separate operations with their own permissions.
+Keep deployment credentials outside Git. Never trust a submitted identifier as proof of ownership. Check permissions on the server even when the interface hides an action. Escape output for its HTML context and keep passwords, tokens and personal data out of logs, fixtures and session notes.
 
-Write comments near the decision they explain. Describe the constraint, failure mode or reason someone might otherwise remove a safeguard. If a comment just repeats the code, improve the name instead. Update the comment when the reason changes. Keep credentials and personal information out of examples.
+## Naming conventions
 
-For example, above the rotation retry, explain that a concurrent request may have already issued the replacement. The retry must retrieve that token to avoid issuing a second one.
+Use descriptive snake_case methods and parameters. Name procedures `procedure_verb_subject`. Use `procedure_refresh_active_user_session` and `service_id`. Keep session creation, refresh, cleanup and counting separate.
+
+## Writing good comments
+
+Document each new helper or model operation near its definition. Explain its purpose, expected inputs, output, side effects and any unusual conventions. Describe why a safeguard exists. Explain why a rotation retry retrieves the replacement another request already issued. A second rotation would invalidate the first response. Update comments with the behavior they describe.
+
+## Things to avoid
+
+Protect uncommitted work. Avoid broad refactors, duplicate helpers, unrelated operations hidden behind an action flag and new dependencies without approval. Keep workstation-specific memory files private.
+
+## Testing and verification
+
+Run `php -l` on changed PHP files when available and lint the broader affected tree after larger edits. In an implementation checkout, run `composer test` and `composer test-integration` against a disposable MySQL instance. Check cross-service denial, expiry, rotation overlap, recovery replay and denied direct SQL. A documentation-only checkout cannot run these suites. Report any checks that could not run and why.
+
+## User preferences
+
+Explain what changed and why. Synchronize `PRINCIPLES.md`, `AGENTS.md` and [reviewed session records](chats/engineering-decisions.md) through GitHub for continuity across machines. Keep these paths tracked. Review every public change for sensitive information before pushing.
