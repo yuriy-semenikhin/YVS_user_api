@@ -1,3 +1,1 @@
-# Unit tests
-
-Future isolated tests for domain behavior using a controllable clock where needed.
+Run `composer test` from the root for password, encryption and network matching checks.

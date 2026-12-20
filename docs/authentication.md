@@ -2,7 +2,7 @@
 
 Confirmed through discussion: one user belongs to one service; current accounts
 use ONLY local passwords. Use a generated unique alphanumeric user ID for login.
-The target design performs password derivation and verification inside database routines. See [the implementation gap](../PRINCIPLES.md#user-api-decisions).
+MySQL derives and verifies passwords inside [database routines](passwords.md).
 
 Store `password_set_at` when the password is created and reset it when replaced.
 This is the current password's age, not the age of the user account. Suggest a

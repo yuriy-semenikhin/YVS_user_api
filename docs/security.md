@@ -1,7 +1,7 @@
-# Security requirements
+# Security boundaries
 
-Require HTTPS. Keep backend credentials, passwords, session identifiers and recovery codes out of logs. Protect admin forms against CSRF and use secure session cookies. Composer setup creates the first administrator.
+Only expose public/ over TLS. Use a dedicated schema and local socket. Keep deployment secrets, runtime session files and backups private. The old imported helper and example are excluded from runtime use. Rotate any credentials previously disclosed.
 
-Use the [stored procedure access model](../PRINCIPLES.md#why-use-stored-procedures). Verify service authentication before invoking a user operation. Scope every affected row to its owner. Use secure random tokens, enforce expiry in the database and never expose internal errors. Test both successful calls and denied operations.
+[Database routines](passwords.md) verify passwords. PHP enforces IP restrictions, password policy and administrator sessions. A compromised web process or stolen database account can abuse the procedures it can execute. Routine grants limit direct SQL access but cannot replace application authentication. Both web accounts share one process. Isolate administration further at the web server if needed.
 
-Database-side password verification remains a target requirement. Validate a vetted password derivation function on the server before migrating. Treat current PHP verification as an implementation gap.
+Use a trusted REMOTE_ADDR. Ignore client-supplied forwarding headers. Rate limits use five-minute windows per source IP for forms and per source IP and service for password operations. Add perimeter limits for public traffic. Keep service tokens on the backend. Treat setup, admin and recovery displays as secrets. PHP mail requires a configured local mail transport. Test delivery and restrict access to the registered mailbox.

@@ -1,20 +1,48 @@
 # YVS User API
 
-A planned PHP/MySQL authentication service for independent service backends,
-with an administrator interface for service management. Current authentication
-scope is local passwords only; external-provider login is a future consideration.
+See [PHP classes and procedure groups](docs/architecture.md) for the responsibility map.
 
-Status: documentation, a [database helper template](src/Database/README.md), and a generated
-[archived schema draft, unsuitable for installation](database/migrations/001_initial_schema.sql). The schema is
-not deployed or execution-tested; the helper is not integrated. No runnable PHP
-application, dependencies or test suite yet. See the [database design](docs/database.md).
+Service-scoped registration, password login and sliding sessions. PHP 8.6.1 and MySQL Community 8.4.13 were used for verification. Composer installs [password routines](docs/passwords.md) on stock MySQL 8.4. No server extensions are required. This is a fresh installation, with no upgrade from the historical draft schema.
 
-## Start here
+## Run tests first
 
-1. Read [project principles](PRINCIPLES.md) for current decisions and constraints.
-2. Read the [original task](technical_task.md) for the initial requirements.
-3. Use the [project map](PROJECT_MAP.md) to locate components.
-4. Read [conversation history](chats/CHAT_HISTORY.md) for decisions and their context.
-5. See the [documentation index](docs/README.md) for implementation planning.
+With Docker Engine and Compose v2 on Linux or Docker Desktop, run this from the extracted project directory.
 
-Implementation code requires an explicit user instruction. The target host must support MySQL stored procedures and routine grants.
+```sh
+sh tests/run.sh
+```
+
+The script builds PHP with MySQLi and Composer, starts an isolated MySQL 8.4 instance with a temporary data directory, runs both suites and removes the test containers and socket volume. No host ports, deployment passwords or real email are used. Allow several GB of free Docker storage.
+
+For manual tests, run on PHP CLI with Composer and a **disposable local MySQL instance**.
+
+```sh
+composer install
+composer test
+YVS_TEST_SOCKET=/var/run/mysqld/mysqld.sock YVS_TEST_USER=root composer test-integration
+```
+
+Set YVS_TEST_PASSWORD through your secret manager if needed. The integration suite needs permission to create and drop a random database and three temporary accounts. It uses a loopback PHP test server, a temporary mailbox and a private copy of the source. Never point it at production. See [test details](tests/README.md).
+
+## Install on your server
+
+1. Use PHP CLI and web PHP with MySQLi (mysqlnd), Sodium, sessions and working mail delivery. Composer 2 and MySQL 8.4 are the target. PHP 8.3+ is allowed by Composer, with 8.6.1 tested. Use an empty, dedicated database and a trusted local Unix socket. For example, as the database administrator run `CREATE DATABASE yvsapi CHARACTER SET utf8mb4;`.
+2. Run the following as the deployment user. Keep configuration outside the web root.
+   ```sh
+   composer install --no-dev
+   umask 077
+   cp -n config/install.example.php config/install.php
+   ```
+3. Edit `config/install.php` privately. Enter database setup credentials, database name (2–22 lowercase letters or digits, starting with a letter), socket path if needed, canonical HTTPS origin without a trailing slash, admin login and a unique password of at least 12 bytes. The privileged installer must be able to create users, tables, stored functions and procedures, set another account as definer (SET_ANY_DEFINER on 8.4) and grant the listed privileges. See [database setup](docs/database.md).
+4. Run `composer setup` once. The installer creates a locked routine owner, two separate EXECUTE-only accounts and the first administrator. It writes generated application secrets to `config/local.php` with private permissions. Protect and back up this file. Remove `config/install.php` before serving requests. The web application refuses to start while that file exists. Make only local.php readable by the PHP worker using appropriate owner or group permissions. Keep the application tree read-only for that worker.
+5. Serve **only public/** at the HTTPS origin. Forward every route to index.php, preserve Authorization and set HTTPS=on from the trusted TLS endpoint. Apache rewrite rules are included. Configure trusted proxy IP handling at the server if applicable. Set production PHP display_errors off, zend.exception_ignore_args on and protect logs. Do not log bodies, cookies or authorization headers.
+6. Visit / to request access, then /admin to approve. Verify the contact with the company before approval. Save the ID and one-time token display securely in the calling backend. Test delivery at /recover with a controlled mailbox before going live.
+
+Installation is intentionally one-shot. MySQL DDL is not atomic. After an interrupted setup, inspect the dedicated schema and generated accounts with the DBA before retrying. Never drop an existing service database or overwrite its key to retry.
+
+## Developer references
+
+- [HTTP requests and responses](docs/api.md)
+- [Approval, IP restrictions and recovery](docs/services.md)
+- [Project map](PROJECT_MAP.md) and [technical task](technical_task.md)
+- [Security boundaries](docs/security.md)

@@ -8,11 +8,11 @@ session check refreshes it. Expired sessions cannot revive themselves. Counting,
 failed validation and cleanup do not extend activity. Validate expiry every time,
 regardless of whether the record has been removed.
 
-When processing an operation for a known, service-owned user, if
+After login verification or a successful session refresh, if
 last_session_cleanup_at is unset or older than 24 hours, remove that user's expired
 records and then update the cleanup timestamp. This is request-driven cleanup,
 not a required scheduler. On deletion failure do not mark cleanup successful.
-The procedure_delete_expired_user_sessions_if_due procedure performs cleanup before session operations.
+Only these successful paths call `procedure_delete_expired_user_sessions_if_due`. Counts never initiate cleanup.
 
 Count the user's unexpired sessions within the authenticated service, even before
 cleanup. Multiple sessions are allowed; no hard cap was requested.

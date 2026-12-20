@@ -1,1 +1,7 @@
 /src/Database/db_class.php
+/config/local.php
+/config/install.php
+/vendor/
+/.env*
+/storage/*.log
+/storage/mysql-test/

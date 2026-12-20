@@ -1,4 +1,3 @@
 # Application source
 
-Future PHP application code. Subfolders separate HTTP handling, domain rules,
-database access, and administrator workflows. See [database helper setup](Database/README.md).
+DB_class.php handles MySQLi procedure calls only. See [class responsibilities](../docs/architecture.md). ApiRouter.php and ServiceFormController.php handle requests.

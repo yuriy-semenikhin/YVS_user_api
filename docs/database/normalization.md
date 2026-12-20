@@ -1,4 +1,4 @@
-> Archived draft 001. See [current requirements](../../PRINCIPLES.md) before working on the database.
+> Archived draft 001. For current setup see [the installation guide](../../README.md).
 
 # Normalization and design choices
 

@@ -1,0 +1,17 @@
+{
+  "name": "yvs/user-api",
+  "description": "Service-scoped authentication for PHP and MySQL",
+  "type": "project",
+  "license": "proprietary",
+  "require": {
+    "php": "^8.3",
+    "ext-mysqli": "*",
+    "ext-sodium": "*",
+    "ext-session": "*"
+  },
+  "scripts": {
+    "setup": "@php bin/setup.php",
+    "test": "@php tests/unit/run.php",
+    "test-integration": "@php tests/integration/run.php"
+  }
+}

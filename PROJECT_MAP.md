@@ -1,9 +1,7 @@
 # Project map
 
 PHP/MySQLi API for service-scoped local-password accounts and sliding sessions,
-plus service registration requests and admin approval. Status: documentation and
-scaffold plus generated schema revision 001 (not deployed); the imported database
-helper is not integrated.
+plus service requests and admin approval. See [setup and tests](README.md).
 
 Start with [principles](PRINCIPLES.md). Load only the relevant map.
 

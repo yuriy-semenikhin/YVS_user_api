@@ -1,29 +1,22 @@
-# Architecture
+# Request flow
 
-Current design combines the [saved task](../technical_task.md) with the
-[discussion decisions](../PRINCIPLES.md). This branch documents the target design. The implementation is separate.
+The [front controller](../public/index.php) selects credentials and connects the handlers.
+[DB_class](../src/DB_class.php) prepares and executes stored procedure calls. A single-row reader wraps that same call.
 
-Use object-oriented PHP and MySQLi to call stored procedures for every runtime database operation. See [the design rationale](../PRINCIPLES.md#why-use-stored-procedures). Initial usage is the owner's personal services with at most one
-concurrent user; this does not preclude overlapping backend requests. Keep
-update/retry handling proportionate and avoid unnecessary layers.
+| Task | PHP entry point | Database definitions |
+|---|---|---|
+| Route JSON requests | [ApiRouter](../src/ApiRouter.php) | [API procedures](../database/api_procedures.sql) |
+| Authenticate services and rotate tokens | [ServiceAuthentication](../src/ServiceAuthentication.php) | API |
+| Register users | [UserRegistration](../src/UserRegistration.php) | API |
+| Verify passwords | [UserLogin](../src/UserLogin.php) | API |
+| Create, refresh or count sessions | [UserSessions](../src/UserSessions.php) | API |
+| Handle registration | [ServiceRegistration](../src/ServiceRegistration.php) | API |
+| Send recovery links | [RecoveryEmail](../src/RecoveryEmail.php) | None |
+| Recover service access | [ServiceTokenRecovery](../src/ServiceTokenRecovery.php) | API |
+| Authenticate administrators | [AdministratorSession](../src/AdministratorSession.php) | [Admin procedures](../database/admin_procedures.sql) |
+| Change service state or access | [ServiceAdministration](../src/ServiceAdministration.php) | Admin |
+| Limit requests | [RequestRateLimiter](../src/RequestRateLimiter.php) | [Shared procedures](../database/shared_procedures.sql) |
 
-Service backends call the JSON API. A service request form creates pending
-registrations; separately authenticated administrators approve them and generate
-initial credentials. Users belong to exactly one service and use local passwords.
+Use descriptive snake_case names for methods and parameters. Each procedure has one operation, named with procedure_ and a verb. The installer grants access by SQL file. Keep administrative operations in the admin file.
 
-| Location | Responsibility |
-| --- | --- |
-| `public/` | Sole web root: entry points and static assets |
-| `src/Http/` | Request validation, service authentication, JSON responses |
-| `src/Domain/` | Service, user and session operations |
-| `src/Database/` | Reusable MySQLi helper |
-| `src/Admin/` and `templates/` | Admin workflows and views |
-| `config/` | Configuration loading; no hardcoded deployment secrets |
-
-The imported `DB_class` is a template awaiting integration. The supplied example
-uses domain classes extending it, calling inherited helpers from typed operation
-methods and formatting results in private methods. Use this simple pattern as
-the design reference; no additional repository layer is required by the task.
-
-External-provider login is future scope only; do not build provider infrastructure
-now. Future confirmed-provider accounts must have no local password.
+[FormSession](../src/FormSession.php) owns form cookies and CSRF validation. [ServiceFormController](../src/ServiceFormController.php) handles submissions and redirects. [ServicePage](../src/ServicePage.php) renders prepared values. [Password verification](passwords.md) stays inside MySQL.

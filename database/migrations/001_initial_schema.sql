@@ -1,3 +1,4 @@
+-- HISTORICAL DRAFT ONLY. Do not install. Use composer setup.
 -- YVS User API: initial schema, revision 001.
 -- Select an existing empty application database before importing this file.
 -- MyISAM is the conservative target for restricted free shared hosting.

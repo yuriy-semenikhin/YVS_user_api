@@ -6,7 +6,7 @@ Create an API for user registration, login, and session tracking across multiple
 
 Provide a service registration request form and an admin section for approving registrations and generating initial service tokens.
 
-See the [design principles](PRINCIPLES.md) and [repository status](README.md).
+See the [current implementation and setup guide](README.md).
 
 ## 2. Instructions for Codex
 
@@ -110,7 +110,7 @@ Each session stores:
 
 ### Expired record cleanup
 
-When processing an operation for a known user, if `last_session_cleanup_at` is unset or older than 24 hours:
+After password verification on login or a successful session refresh, if `last_session_cleanup_at` is unset or older than 24 hours:
 
 1. Remove that user’s expired session records.
 2. Update `last_session_cleanup_at`.

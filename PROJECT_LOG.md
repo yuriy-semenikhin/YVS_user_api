@@ -62,19 +62,18 @@ below are dated 2026-09-18; exact message timestamps are unavailable.
 - Replaced the tracked helper with a [placeholder template](src/Database/README.md).
   The working copy is ignored. Earlier commits still contain the original settings.
 
-## Questions recorded in the earlier draft
+## Implementation update
 
-- Token confirmation sequence and endpoint contracts remain proposals explicitly
-  labelled in the saved task. Earlier ten-minute grace/confirmation-endpoint defaults
-  must not be silently combined with the new proposal.
-- Initial administrator bootstrap remains open. Hosting is treated as restricted
-  free hosting without requiring further server details; actual execution is unverified.
-  Revision 001 chooses recoverable service tokens and hashed session tokens;
-  conditional token-version writes are designed but not implemented in PHP.
-- Password-change/logout/bulk-revocation and extra admin tools were suggested earlier;
-  contracts and inclusion remain optional, not core requirements.
-- Per-user session counts are the current delegated default; the saved task's open
-  count-scope question is resolved in current docs on that basis.
-- Saved task's "no existing code" statement is superseded by the actual explicitly
-  requested DB_class import. The helper logic remains unintegrated.
-- Full original conversation export is not stored; topic summaries are not transcripts.
+The owner authorized code and tests. Current requirements supersede the original hosting assumptions. Runtime SQL uses stored procedures with restricted accounts, without explicit transactions or record locking. Composer creates the first administrator. Rotation allows a ten-second overlap, with optional IP rules and password plus email recovery.
+
+Implementation choices include MySQL 8.4, PHP 8.6.1, portable Argon2id hashes, 15-minute recovery links and multiple services per email. The [API](docs/api.md) defines the delegated contracts. The current [schema](database/schema.sql) replaces draft 001 for fresh installations. Git history was rewritten. Keep any credentials from other projects out of this deployment.
+
+Tests ran locally. Live server configuration, SMTP delivery and deployment remain unverified. Password changes, user logout, external login and bulk revocation remain outside this release.
+
+## Naming and responsibility revision
+
+Split service administration, session operations, registration, recovery and authentication into named procedures. Installer permissions follow the procedure group. PHP entry points are indexed in [architecture](docs/architecture.md). This is a fresh-install release. Replacing the PHP files alone does not upgrade a database from the previous build.
+
+## Database verification and form separation
+
+Composer installs the [SQL password function](docs/passwords.md) within the application schema. No server extension is needed. Rendering accepts prepared data. Counts leave sessions untouched. Successful login and refresh trigger due cleanup.

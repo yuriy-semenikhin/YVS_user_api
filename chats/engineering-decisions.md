@@ -11,3 +11,7 @@ See [project principles](../PRINCIPLES.md) for the current working conventions.
 ## Comparing implementations
 
 Trace equivalent workflows across all layers before drawing conclusions. A partial review can support a finding about a specific operation. A project-wide verdict requires reading both projects in full.
+
+## User API implementation
+
+Keep password verification behind procedures for all account types. Separate form submission from rendering and use read-only session counts. See [deployment prerequisites](../docs/passwords.md).
