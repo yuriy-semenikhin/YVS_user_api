@@ -24,6 +24,6 @@ final class ServicePage
         string $csrf_token,
         string $nonce
     ): void {
-        require __DIR__.'/../templates/page.php';
+        require __DIR__.'/../../templates/page.php';
     }
 }

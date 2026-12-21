@@ -15,3 +15,7 @@ Trace equivalent workflows across all layers before drawing conclusions. A parti
 ## User API implementation
 
 Keep password verification behind procedures for all account types. Separate form submission from rendering and use read-only session counts. See [deployment prerequisites](../docs/passwords.md).
+
+## PHP responsibilities
+
+Keep procedure names and parameter order in models. Services use named model operations. The unit suite checks class loading and flags direct database calls outside models and the database helper.

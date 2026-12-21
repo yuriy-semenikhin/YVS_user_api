@@ -77,3 +77,7 @@ Split service administration, session operations, registration, recovery and aut
 ## Database verification and form separation
 
 Composer installs the [SQL password function](docs/passwords.md) within the application schema. No server extension is needed. Rendering accepts prepared data. Counts leave sessions untouched. Successful login and refresh trigger due cleanup.
+
+## PHP source organization
+
+Controllers route requests. Services coordinate business decisions. Models own procedure calls. See the [source guide](src/README.md) for a session example. HTTP contracts and SQL definitions are unchanged.

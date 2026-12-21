@@ -42,3 +42,13 @@ foreach ([11, 1025] as $length) {
     }
 }
 echo "PASS password lengths, token encryption and IP restrictions\n";
+
+foreach ($application_classes as $class_name => $source_path) {
+    check(class_exists($class_name));
+    if (str_starts_with($source_path, 'Models/') || str_starts_with($source_path, 'Database/')) {
+        continue;
+    }
+    $source = file_get_contents(__DIR__.'/../../src/'.$source_path);
+    check(!preg_match('/\b(DB_class|mysqli|call_stored_procedure|fetch_procedure_row|procedure_\w+)\b/i', $source));
+}
+echo "PASS class loading and database boundaries\n";

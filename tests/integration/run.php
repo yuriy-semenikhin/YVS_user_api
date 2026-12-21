@@ -81,8 +81,13 @@ try {
     foreach (['public/index.php','templates/page.php'] as $file) {
         copy("$project_directory/$file","$test_directory/$file");
     }
-    foreach (glob("$project_directory/src/*.php") as $source_file) {
-        copy($source_file, "$test_directory/src/".basename($source_file));
+    // Mirror the runtime class map without copying local configuration or examples.
+    foreach (['bootstrap.php', ...array_values($application_classes)] as $file) {
+        $destination = "$test_directory/src/$file";
+        if (!is_dir(dirname($destination))) {
+            mkdir(dirname($destination), 0700);
+        }
+        copy("$project_directory/src/$file", $destination);
     }
     $test_configuration_file="$test_directory/config/local.php";
     install($setup,$test_configuration_file);

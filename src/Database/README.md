@@ -1,3 +1,3 @@
 # Database access
 
-The example is historical. Keep db_class.php ignored. Runtime access uses ../DB_class.php and private configuration.
+[DB_class](DB_class.php) executes bound procedure calls for [models](../Models/). Connection settings come from private configuration. The historical example is excluded from the runtime class map.

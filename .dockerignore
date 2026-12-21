@@ -7,7 +7,21 @@
 !database/schema.sql
 !database/*_procedures.sql
 !src/
-!src/*.php
+!src/bootstrap.php
+!src/Controllers/
+!src/Controllers/*.php
+!src/Services/
+!src/Services/*.php
+!src/Security/
+!src/Security/*.php
+!src/Helpers/
+!src/Helpers/*.php
+!src/Http/
+!src/Http/*.php
+!src/Models/
+!src/Models/*.php
+!src/Database/
+!src/Database/DB_class.php
 !public/
 !public/index.php
 !templates/
@@ -16,7 +30,6 @@
 !tests/unit/
 !tests/integration/
 !tests/**/run.php
-src/Database/
 config/
 storage/
 

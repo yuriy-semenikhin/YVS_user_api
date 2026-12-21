@@ -1,4 +1,3 @@
 # HTTP handling
 
-Future request parsing, routing, authentication middleware, validation, and JSON
-responses. Delegate business rules and SQL work to their respective components.
+ApiRequest and ServiceFormInput validate transport inputs. JsonResponse and ServicePage produce responses. [Controllers](../Controllers/) select the operation to run.

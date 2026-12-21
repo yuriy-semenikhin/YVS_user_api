@@ -19,21 +19,28 @@ try {
         throw new Problem('https_required', 403);
     }
     $database = new DB_class($configuration[$path === '/admin' ? 'admin' : 'api']);
+    $limiter = new RequestRateLimiter(new RateLimitModel($database));
     $encryption_key = $configuration['key'];
     if ($is_api_request) {
-        $authentication = new ServiceAuthentication($database, $encryption_key);
-        $sessions = new UserSessions($database);
+        $authentication = new ServiceAuthentication(new ServiceAccessModel($database), $encryption_key);
+        $users = new UserModel($database);
+        $sessions = new UserSessions(new SessionModel($database));
         $router = new ApiRouter(
-            $authentication, new UserRegistration($database), new UserLogin($database, $sessions),
-            $sessions, new RequestRateLimiter($database)
+            $authentication,
+            new UserRegistration($users),
+            new UserLogin($users, $sessions),
+            $sessions,
+            $limiter
         );
         $response = $router->dispatch($path);
         JsonResponse::send($response, $authentication->replacement_token);
     } else {
         $email = new RecoveryEmail($configuration['origin'], $testing ? $configuration['test_mailbox'] : null);
         $controller = new ServiceFormController(
-            new ServiceAdministration($database, $encryption_key), new AdministratorSession($database),
-            new ServiceRegistration($database), new ServiceTokenRecovery($database, $encryption_key, $email)
+            new ServiceAdministration(new ServiceAdministrationModel($database), $encryption_key),
+            new AdministratorSession(new AdministratorModel($database), $limiter),
+            new ServiceRegistration(new ServiceRequestModel($database), $limiter),
+            new ServiceTokenRecovery(new RecoveryModel($database), $limiter, $encryption_key, $email)
         );
         $controller->handle_request($path, $_SERVER['REQUEST_METHOD'], $testing);
     }

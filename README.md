@@ -1,5 +1,7 @@
 # YVS User API
 
+[Controllers](src/Controllers/) · [Business logic](src/Services/) · [Database models](src/Models/)
+
 See [PHP classes and procedure groups](docs/architecture.md) for the responsibility map.
 
 Service-scoped registration, password login and sliding sessions. PHP 8.6.1 and MySQL Community 8.4.13 were used for verification. Composer installs [password routines](docs/passwords.md) on stock MySQL 8.4. No server extensions are required. This is a fresh installation, with no upgrade from the historical draft schema.

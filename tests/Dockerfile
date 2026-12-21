@@ -6,7 +6,7 @@ WORKDIR /app
 COPY composer.json composer.lock ./
 COPY bin/setup.php bin/
 COPY database/password_policy.sql database/session_policy.sql database/schema.sql database/*_procedures.sql database/
-COPY src/*.php src/
+COPY src/ src/
 COPY public/index.php public/
 COPY templates/page.php templates/
 COPY tests/unit/run.php tests/unit/
