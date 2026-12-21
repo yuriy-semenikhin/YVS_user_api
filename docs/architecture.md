@@ -22,3 +22,12 @@ The [front controller](../public/index.php) selects credentials and connects the
 Use descriptive snake_case names for methods and parameters. Each procedure has one operation, named with procedure_ and a verb. The installer grants access by SQL file. Keep administrative operations in the admin file.
 
 [FormSession](../src/Security/FormSession.php) owns form cookies and CSRF validation. [ServiceFormController](../src/Controllers/ServiceFormController.php) handles submissions and redirects. [ServicePage](../src/Http/ServicePage.php) renders prepared values. [Password verification](passwords.md) stays inside MySQL.
+
+## Where to change a rule
+
+| When this changes | Change it here | Reason |
+| --- | --- | --- |
+| Request format, input shape, HTTP status or presentation | HTTP handler or view | A transport change should leave the workflow intact. |
+| Business decisions and the order of steps | Application or domain class | A workflow can coordinate several operations without embedding SQL. |
+| Connection, parameter binding and result handling | Database helper | Every caller should use the same safe way to execute a call. |
+| Which records an operation can read or change, and under what conditions | Stored procedure and schema constraints | Enforce data integrity where the data is read or written, across all callers. |

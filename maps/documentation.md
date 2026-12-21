@@ -6,6 +6,10 @@
 - [Conversation index](../chats/CHAT_HISTORY.md): original records and completeness.
 - [Technical task, section 11](../technical_task.md#11-project-documentation): documentation requirements.
 - [Agent instructions](../AGENTS.md): selective reading and maintenance workflow.
+- [Map maintenance](../PRINCIPLES.md#project-maps) and [component maps](README.md).
+- [Conversation records](../chats/README.md) and [decision summaries](../chats/engineering-decisions.md).
+- [System design](../docs/design.md) and [responsibility table](../docs/architecture.md#where-to-change-a-rule).
+- [Portability](../technical_task.md#12-portability) and [setup](../README.md).
 
 Keep maps small; list responsibilities, interfaces, dependencies and real paths.
 Keep transcripts intact independently of summaries; do not split a conversation

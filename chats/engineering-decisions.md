@@ -26,3 +26,9 @@ Decision summary. Apply KISS first and single responsibility second across
 projects. Trace one descriptive name across languages. Reconcile branch
 differences before changing guidance. Keep project rules separate from general
 principles and record session timing in design documentation.
+
+## Maintaining maps and conversation records
+
+Decision summary. Keep map creation, conversation preservation, decision
+tracking and portability explicit in the general principles. Maintain the
+indexes with each affected change. See the [excerpt](principles-reconciliation.md).

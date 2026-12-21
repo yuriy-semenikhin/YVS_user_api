@@ -5,6 +5,9 @@ plus service requests and admin approval. See [setup and tests](README.md).
 
 Start with [principles](PRINCIPLES.md) and [system design](docs/design.md). Load only the relevant map.
 
+For map maintenance, decision history and conversation records, follow the
+[documentation map](maps/documentation.md).
+
 | Component map | Responsibility |
 | --- | --- |
 | [API](maps/api.md) | Request/response contracts and HTTP handling |

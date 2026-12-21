@@ -1,5 +1,20 @@
 # Project log
 
+## Reconciliation after d3da21c
+
+The [map and chat discussion](chats/principles-reconciliation.md) identified
+rules that were difficult to find after reorganizing the principles. Compared
+both guidance files across main history with sections 11 and 12 of the saved
+task. Restored map creation, conversation handling, decision tracking and
+portability in [general principles](PRINCIPLES.md#project-maps). Restored the
+[responsibility table](docs/architecture.md#where-to-change-a-rule) from
+15d12ce and checks for denied database operations in [AGENTS.md](AGENTS.md).
+
+The stored procedure design and implemented setup supersede the early
+hosting assumptions and template-only instructions. See [design](docs/design.md)
+and [setup](README.md). Session timing remains in [session design](docs/sessions.md).
+The full conversation export is still missing.
+
 ## Principles and design
 
 Apply KISS first, then single responsibility. Preserve one searchable name per concept. Compare branches before revising shared rules. Keep [system decisions](docs/design.md) separate from [principles](PRINCIPLES.md).

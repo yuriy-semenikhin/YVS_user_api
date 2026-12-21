@@ -5,13 +5,15 @@
 - [2026-09-18 documentation conversation](2026-09-18-documentation-conversation.md):
   incomplete verbatim excerpt; full export not yet stored.
 
+- [Map maintenance and chat tracking](principles-reconciliation.md) — incomplete verbatim excerpt about reconciling guidance.
+
 ## Earlier summaries and selected quotations
 
 - [Engineering decisions](engineering-decisions.md) — shared principles, design boundaries and GitHub synchronization.
 
 These topic files are not complete transcripts. They are preserved for context,
 not represented as original conversation exports. Read only the relevant record. These are
-historical records; current rules are in [principles.txt](../principles.txt).
+historical records; current rules are in [PRINCIPLES.md](../PRINCIPLES.md).
 
 | Record | When to read / latest outcome |
 | --- | --- |

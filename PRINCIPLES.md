@@ -31,6 +31,10 @@ A search for `user_id` should trace the same identifier through form fields,
 JavaScript, JSON, PHP (`$user_id`), a database column (`user_id`) and a stored
 procedure variable (`var_user_id`). Avoid aliases such as `id`, `uid` and `userId`.
 
+Name operations with a verb and a specific subject. Include units when they
+clarify a value. Give each rule one authoritative implementation and reuse it.
+Check permissions independently at every trust boundary.
+
 ### Preserve decisions across branches
 
 Before editing shared guidance, fetch the current default branch and compare
@@ -41,6 +45,46 @@ and its contents after pushing.
 
 Keep general principles separate from project rules. Put system behavior,
 timing, configuration and implementation choices in design documentation.
+
+### Project maps
+
+Create a compact root map with a system overview, component responsibilities
+and links to focused maps, principles, the project log and the conversation
+index. Create a component map when an area needs its own navigation. List
+interfaces, dependencies and actual paths. Link to the specification instead
+of copying it. Start at the root and read only the maps needed for the task.
+
+When behavior, ownership, dependencies or paths change, update the affected
+maps and root links in the same change. Remove stale pointers and check links.
+
+### Conversation history
+
+Keep one file per conversation. Append later messages in order, preserving
+wording, speaker roles and available timestamps. Maintain a searchable index
+with topics, links and completeness status. Keep originals separate from
+summaries. Mark gaps and redactions explicitly. Import available exports
+to fill gaps. Never invent missing messages or replace a transcript with notes.
+Keep sensitive originals private and publish only reviewed, safe records.
+
+### Decisions and documentation
+
+Keep a chronological project log. Record decisions, reasons, changes to
+requirements, progress and open questions. Link to the relevant discussions.
+Distinguish confirmed requirements, delegated defaults, proposals and observed
+implementation gaps. Preserve superseded decisions as history and link to
+their replacements. Consult the original discussion when intent matters.
+
+Preserve established guidance when reorganizing files. Compare both versions
+and account for each rule. Link to relocated material and explain any removal
+or change in meaning. Update affected specifications, design documents, maps,
+setup instructions and the log alongside the change.
+
+### Portability
+
+Keep guidance, maps, logs, reviewed conversation records and environment
+requirements inside the project with relative links. A new maintainer must be
+able to resume work without private memory or access to earlier chats.
+Review changes for sensitive information before synchronizing through Git.
 
 ### Readability and maintenance
 
@@ -54,6 +98,11 @@ Document each new helper or model operation near its definition. Explain its
 purpose, inputs, output, side effects and unusual conventions. Explain why
 safeguards exist and update comments when behavior changes.
 
+Write comments near the decision they explain. Describe the constraint,
+failure mode or reason someone might otherwise remove a safeguard. If a
+comment just repeats the code, improve the name instead. Keep credentials
+and personal information out of examples.
+
 ### Security principles
 
 Keep deployment credentials outside Git. Never trust a submitted identifier as proof of ownership. Check permissions on the server even when the interface hides an action. Escape output for its HTML context and keep passwords, tokens and personal data out of logs, fixtures and session notes.
@@ -66,6 +115,17 @@ Protect uncommitted work. Avoid broad refactors, duplicate helpers, unrelated op
 
 Apply the general principles above to every layer of this project.
 See [system design](docs/design.md) for architecture, behavior and policy.
+
+### Project records and scope
+
+Generate application code only on explicit request. Use the [root map](PROJECT_MAP.md)
+and [documentation map](maps/documentation.md) to locate the [saved task](technical_task.md),
+[decision log](PROJECT_LOG.md) and [conversation index](chats/CHAT_HISTORY.md).
+Apply later explicit corrections to the saved task. Preserve earlier decisions
+when a later summary simply omits them. Record unresolved conflicts.
+
+Use `main` for this repository. Check the published branch before updating
+guidance and verify the resulting commit on GitHub.
 
 ### Service isolation
 
@@ -86,6 +146,11 @@ Use descriptive snake_case methods and parameters. Name procedures
 Keep the subject recognizable across operations. Use `service_id` for the
 service identifier. Give session creation, refresh, cleanup and counting
 separate names and responsibilities.
+
+Keep approval and rejection separate. A comment on token rotation should
+explain why a retry returns the replacement already issued. Rotating again
+would invalidate the first response. Keep the duration in the implementation
+and the [service design](docs/services.md).
 
 ### Testing and verification
 
