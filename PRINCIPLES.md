@@ -2,7 +2,17 @@
 
 ## General engineering principles
 
-### 1. KISS — Keep It Simple, Stupid
+### 1. Adding principles
+
+> Do not rewrite principles file unless specifically instructed. When asked to add a principle... FOR FUCK SAKE........... Just ADD the new principle, do NOT remove anything else. In case of explicit contradictions...... ASK! JUST!!! FUCKING!!!!! ASK!!!!!!!!!!!!!!!!!!!!!
+
+Do not rewrite the principles file unless the user explicitly requests it.
+When asked to add a principle, add only that principle. Leave all existing
+text, formatting and ordering intact. If the new principle directly contradicts
+an existing rule, stop before editing, show both rules and ask the user how
+to resolve the conflict. Wait for their answer.
+
+### 2. KISS — Keep It Simple, Stupid
 
 Apply KISS first in every project. Choose the simplest readable solution that
 meets the requirements. Justify added complexity with a concrete need.
@@ -55,14 +65,6 @@ For each operation, link the files in execution order from entry point to
 result. Name the functions and procedures involved. Mark where data changes
 and where failures return. A maintainer should be able to follow one request
 without searching unrelated files.
-
-### Adding principles
-
-Do not rewrite the principles file unless the user explicitly requests it.
-When asked to add a principle, add only that principle. Leave all existing
-text, formatting and ordering intact. If the new principle directly contradicts
-an existing rule, stop before editing, show both rules and ask the user how
-to resolve the conflict. Wait for their answer.
 
 ### Preserve decisions across branches
 
