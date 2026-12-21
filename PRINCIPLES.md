@@ -56,6 +56,14 @@ result. Name the functions and procedures involved. Mark where data changes
 and where failures return. A maintainer should be able to follow one request
 without searching unrelated files.
 
+### Adding principles
+
+Do not rewrite the principles file unless the user explicitly requests it.
+When asked to add a principle, add only that principle. Leave all existing
+text, formatting and ordering intact. If the new principle directly contradicts
+an existing rule, stop before editing, show both rules and ask the user how
+to resolve the conflict. Wait for their answer.
+
 ### Preserve decisions across branches
 
 Before editing shared guidance, fetch the current default branch and compare
