@@ -3,6 +3,7 @@
 The [saved specification](../technical_task.md) remains unchanged. These small
 sources integrate it with conversation decisions; proposals are labelled.
 
+- [System design](design.md) covers API decisions and their rationale.
 - [Architecture](architecture.md): boundaries, class pattern and constraints.
 - [API](api.md): implemented routes, response fields and confirmed transport.
 - [Services](services.md): pending approval and rotation and recovery.

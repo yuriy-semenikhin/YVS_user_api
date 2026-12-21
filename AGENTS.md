@@ -2,7 +2,7 @@
 
 ## Start here
 
-Read [PRINCIPLES.md](PRINCIPLES.md) and check Git status before editing. Use [PROJECT_MAP.md](PROJECT_MAP.md) to select the relevant component and [PROJECT_LOG.md](PROJECT_LOG.md) to check decisions. Generate application code only on explicit request. Distinguish the published design from the implementation checkout.
+Read [PRINCIPLES.md](PRINCIPLES.md) and check Git status before editing. Compare guidance with the current default branch before editing. Keep system decisions in [system design](docs/design.md). Use [PROJECT_MAP.md](PROJECT_MAP.md) to select the relevant component and [PROJECT_LOG.md](PROJECT_LOG.md) to check decisions. Generate application code only on explicit request. Distinguish the published design from the implementation checkout.
 
 ## Make the change
 

@@ -1,5 +1,9 @@
 # Project log
 
+## Principles and design
+
+Apply KISS first, then single responsibility. Preserve one searchable name per concept. Compare branches before revising shared rules. Keep [system decisions](docs/design.md) separate from [principles](PRINCIPLES.md).
+
 ## Single responsibility in application code
 
 Apply the [same ownership rule](PRINCIPLES.md#single-responsibility) across languages. Keep state changes explicit and separate from rendering.

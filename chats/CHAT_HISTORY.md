@@ -7,7 +7,7 @@
 
 ## Earlier summaries and selected quotations
 
-- [Engineering decisions](engineering-decisions.md) — responsibility boundaries and GitHub synchronization.
+- [Engineering decisions](engineering-decisions.md) — shared principles, design boundaries and GitHub synchronization.
 
 These topic files are not complete transcripts. They are preserved for context,
 not represented as original conversation exports. Read only the relevant record. These are

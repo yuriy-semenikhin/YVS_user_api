@@ -3,7 +3,7 @@
 PHP/MySQLi API for service-scoped local-password accounts and sliding sessions,
 plus service requests and admin approval. See [setup and tests](README.md).
 
-Start with [principles](PRINCIPLES.md). Load only the relevant map.
+Start with [principles](PRINCIPLES.md) and [system design](docs/design.md). Load only the relevant map.
 
 | Component map | Responsibility |
 | --- | --- |

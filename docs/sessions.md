@@ -9,7 +9,7 @@ failed validation and cleanup do not extend activity. Validate expiry every time
 regardless of whether the record has been removed.
 
 After login verification or a successful session refresh, if
-last_session_cleanup_at is unset or older than 24 hours, remove that user's expired
+last_session_cleanup_at is unset or at least 24 hours old, remove that user's expired
 records and then update the cleanup timestamp. This is request-driven cleanup,
 not a required scheduler. On deletion failure do not mark cleanup successful.
 Only these successful paths call `procedure_delete_expired_user_sessions_if_due`. Counts never initiate cleanup.

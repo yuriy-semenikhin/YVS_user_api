@@ -19,3 +19,10 @@ Keep password verification behind procedures for all account types. Separate for
 ## PHP responsibilities
 
 Keep procedure names and parameter order in models. Services use named model operations. The unit suite checks class loading and flags direct database calls outside models and the database helper.
+
+## Shared principles and project design
+
+Decision summary. Apply KISS first and single responsibility second across
+projects. Trace one descriptive name across languages. Reconcile branch
+differences before changing guidance. Keep project rules separate from general
+principles and record session timing in design documentation.
