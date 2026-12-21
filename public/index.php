@@ -19,7 +19,7 @@ try {
         throw new Problem('https_required', 403);
     }
     $database = new DB_class($configuration[$path === '/admin' ? 'admin' : 'api']);
-    $limiter = new RequestRateLimiter(new RateLimitModel($database));
+    $limiter = new RequestRateLimiter(new RateLimitModel($database), $_SERVER['REMOTE_ADDR']);
     $encryption_key = $configuration['key'];
     if ($is_api_request) {
         $authentication = new ServiceAuthentication(new ServiceAccessModel($database), $encryption_key);
@@ -33,14 +33,14 @@ try {
             $limiter
         );
         $response = $router->dispatch($path);
-        JsonResponse::send($response, $authentication->replacement_token);
+        JsonResponse::send($response, $authentication->new_token);
     } else {
-        $email = new RecoveryEmail($configuration['origin'], $testing ? $configuration['test_mailbox'] : null);
+        $recovery_mailer = new RecoveryEmail($configuration['origin'], $testing ? $configuration['test_mailbox'] : null);
         $controller = new ServiceFormController(
             new ServiceAdministration(new ServiceAdministrationModel($database), $encryption_key),
             new AdministratorSession(new AdministratorModel($database), $limiter),
             new ServiceRegistration(new ServiceRequestModel($database), $limiter),
-            new ServiceTokenRecovery(new RecoveryModel($database), $limiter, $encryption_key, $email)
+            new ServiceTokenRecovery(new RecoveryModel($database), $limiter, $encryption_key, $recovery_mailer)
         );
         $controller->handle_request($path, $_SERVER['REQUEST_METHOD'], $testing);
     }
@@ -49,7 +49,7 @@ try {
     http_response_code($known ? $exception->getCode() : 500);
     $status = $known ? $exception->getMessage() : 'server_error';
     if ($is_api_request) {
-        JsonResponse::send(['status'=>$status], $authentication?->replacement_token);
+        JsonResponse::send(['status'=>$status], $authentication?->new_token);
     } else {
         header('Content-Type: text/plain');
         echo $status;

@@ -8,20 +8,29 @@ final class NetworkAllowlist
         if (trim($allowed_networks) === '') {
             return true;
         }
-        $matches_network = false;
         $packed_client = inet_pton($client_address);
+        if ($packed_client === false) {
+            return false;
+        }
         foreach (self::parse_networks($allowed_networks) as [$packed_network, $prefix_length]) {
-            if ($packed_client === false || strlen($packed_network) !== strlen($packed_client)) {
+            if (strlen($packed_network) !== strlen($packed_client)) {
                 continue;
             }
-            $whole_bytes = intdiv((int)$prefix_length, 8);
-            $remaining_bits = (int)$prefix_length % 8;
-            if (substr($packed_network, 0, $whole_bytes) === substr($packed_client, 0, $whole_bytes)
-                && (!$remaining_bits || ((ord($packed_network[$whole_bytes]) ^ ord($packed_client[$whole_bytes])) >> (8-$remaining_bits)) === 0)) {
-                $matches_network = true;
+            $whole_bytes = intdiv($prefix_length, 8);
+            $remaining_bits = $prefix_length % 8;
+            if (substr($packed_network, 0, $whole_bytes) !== substr($packed_client, 0, $whole_bytes)) {
+                continue;
+            }
+            if ($remaining_bits === 0) {
+                return true;
+            }
+            // Only the high bits of the final partial byte belong to the network.
+            $host_bits = 8 - $remaining_bits;
+            if ((ord($packed_network[$whole_bytes]) >> $host_bits) === (ord($packed_client[$whole_bytes]) >> $host_bits)) {
+                return true;
             }
         }
-        return $matches_network;
+        return false;
     }
 
     public static function parse_networks(string $allowed_networks): array
@@ -29,16 +38,20 @@ final class NetworkAllowlist
         if (trim($allowed_networks) === '') {
             return [];
         }
-        $networks = [];
+        $network_ranges = [];
         foreach (preg_split('/[\s,]+/', trim($allowed_networks)) as $entry) {
             [$network_address, $prefix_length] = array_pad(explode('/', $entry, 2), 2, null);
             $packed_network = inet_pton($network_address);
-            $prefix_length ??= (string)(strlen((string)$packed_network) * 8);
-            if (!$packed_network || !preg_match('/^[0-9]{1,3}$/D', $prefix_length) || (int)$prefix_length > strlen($packed_network)*8) {
+            if ($packed_network === false) {
                 throw new Problem('invalid_network', 422);
             }
-            $networks[] = [$packed_network, (int)$prefix_length];
+            $address_bits = strlen($packed_network) * 8;
+            $prefix_length ??= (string)$address_bits;
+            if (!preg_match('/^[0-9]{1,3}$/D', $prefix_length) || (int)$prefix_length > $address_bits) {
+                throw new Problem('invalid_network', 422);
+            }
+            $network_ranges[] = [$packed_network, (int)$prefix_length];
         }
-        return $networks;
+        return $network_ranges;
     }
 }

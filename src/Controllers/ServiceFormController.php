@@ -4,7 +4,7 @@ declare(strict_types=1);
 final class ServiceFormController
 {
     public function __construct(
-        private ServiceAdministration $services,
+        private ServiceAdministration $service_administration,
         private AdministratorSession $administrator,
         private ServiceRegistration $registration,
         private ServiceTokenRecovery $recovery
@@ -34,7 +34,7 @@ final class ServiceFormController
                 return;
             }
             $notice = $page['notice'];
-            $administrator_logged_in = $page['authenticated'];
+            $administrator_logged_in = $page['administrator_logged_in'];
             $services = $page['services'];
         } elseif ($method === 'POST') {
             $notice = $this->submit_public_form($path);
@@ -61,16 +61,16 @@ final class ServiceFormController
                 $notice = $this->change_service($action, ServiceFormInput::service_id());
             } else {
                 $this->administrator->log_in(
-                    ServiceFormInput::field('login', 80),
+                    ServiceFormInput::field('administrator_login', 80),
                     ServiceFormInput::field('password')
                 );
                 $administrator_logged_in = true;
             }
         }
         return [
-            'authenticated' => $administrator_logged_in,
+            'administrator_logged_in' => $administrator_logged_in,
             'notice' => $notice,
-            'services' => $administrator_logged_in ? $this->services->list_services() : [],
+            'services' => $administrator_logged_in ? $this->service_administration->list_service_requests_and_accounts() : [],
         ];
     }
 
@@ -79,27 +79,27 @@ final class ServiceFormController
     {
         switch ($action) {
             case 'approve':
-                $token = $this->services->approve_service_request($service_id);
+                $service_token = $this->service_administration->approve_service_request($service_id);
                 break;
             case 'enable':
-                $token = $this->services->enable_service($service_id);
+                $service_token = $this->service_administration->enable_service($service_id);
                 break;
             case 'reset':
-                $token = $this->services->reset_service_token($service_id);
+                $service_token = $this->service_administration->reset_service_token($service_id);
                 break;
             case 'reject':
-                $this->services->reject_service_request($service_id);
+                $this->service_administration->reject_service_request($service_id);
                 return 'Service updated.';
             case 'disable':
-                $this->services->disable_service($service_id);
+                $this->service_administration->disable_service($service_id);
                 return 'Service updated.';
             case 'networks':
-                $this->services->set_service_allowed_networks($service_id, ServiceFormInput::networks());
+                $this->service_administration->set_service_allowed_networks($service_id, ServiceFormInput::allowed_networks());
                 return 'Service updated.';
             default:
                 throw new Problem('invalid_action', 400);
         }
-        return ServicePage::token_notice($service_id, $token);
+        return ServicePage::token_notice($service_id, $service_token);
     }
 
     /** Keep the recovery notice identical for unknown accounts and wrong passwords. */
@@ -108,10 +108,10 @@ final class ServiceFormController
         switch ($path) {
             case '/':
                 $this->registration->submit_service_request(
-                    ServiceFormInput::field('name', 120),
-                    ServiceFormInput::field('email', 254),
+                    ServiceFormInput::field('service_name', 120),
+                    ServiceFormInput::field('recovery_email', 254),
                     ServiceFormInput::field('password'),
-                    ServiceFormInput::networks()
+                    ServiceFormInput::allowed_networks()
                 );
                 return 'New requests are pending administrator approval.';
             case '/recover':
@@ -119,8 +119,8 @@ final class ServiceFormController
                 return 'If the details match, check your registered email.';
             case '/confirm':
                 $service_id = ServiceFormInput::service_id();
-                $token = $this->recovery->confirm_replacement($service_id, ServiceFormInput::field('code'));
-                return ServicePage::token_notice($service_id, $token);
+                $service_token = $this->recovery->confirm_replacement($service_id, ServiceFormInput::field('recovery_code'));
+                return ServicePage::token_notice($service_id, $service_token);
             default:
                 throw new Problem('not_found', 404);
         }

@@ -37,8 +37,13 @@ final class ApiRequest
         return $user_id;
     }
 
-    public function session_id(): mixed
+    /** Reject malformed credentials before the service hashes the session ID. */
+    public function session_id(): string
     {
-        return $this->body['session_id'] ?? null;
+        $session_id = $this->body['session_id'] ?? null;
+        if (!is_string($session_id) || !preg_match('/^[a-f0-9]{64}$/D', $session_id)) {
+            throw new Problem('authentication_required', 401);
+        }
+        return $session_id;
     }
 }

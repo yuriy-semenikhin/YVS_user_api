@@ -3,13 +3,14 @@ declare(strict_types=1);
 
 final class RequestRateLimiter
 {
-    public function __construct(private RateLimitModel $model) {}
+    public function __construct(private RateLimitModel $model, private string $client_address) {}
 
+    /** Record an attempt for this scope and client. Reject over-limit requests before further work. */
     public function enforce_attempt_limit(string $scope, int $maximum_attempts): void
     {
-        $bucket_hash = hash('sha256', $scope . ':' . $_SERVER['REMOTE_ADDR']);
+        $attempt_bucket_hash = hash('sha256', $scope . ':' . $this->client_address);
         $attempt = $this->model->record_rate_limit_attempt(
-            $bucket_hash, $maximum_attempts
+            $attempt_bucket_hash, $maximum_attempts
         );
         if (!$attempt['allowed']) {
             throw new Problem('rate_limited', 429);

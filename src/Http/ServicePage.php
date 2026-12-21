@@ -4,9 +4,9 @@ declare(strict_types=1);
 final class ServicePage
 {
     /** Only callers that successfully issued a token may display it once. */
-    public static function token_notice(string $service_id, string $token): string
+    public static function token_notice(string $service_id, string $service_token): string
     {
-        return "Service ID $service_id — save this token now: $token";
+        return "Service ID $service_id — save this token now: $service_token";
     }
 
     /** Allow only the confirmation script carrying this response's nonce. */

@@ -4,9 +4,10 @@ declare(strict_types=1);
 final class ServiceTokenRecovery
 {
     public function __construct(
-        private RecoveryModel $model, private RequestRateLimiter $limiter,
+        private RecoveryModel $model,
+        private RequestRateLimiter $limiter,
         private string $encryption_key,
-        private RecoveryEmail $email
+        private RecoveryEmail $recovery_mailer
     ) {}
 
     /** Send a single-use link only if the verified service generation still matches. */
@@ -17,26 +18,26 @@ final class ServiceTokenRecovery
         if (!$contact) {
             return;
         }
-        $code = RandomToken::generate();
-        $request = $this->model->save_service_recovery_code(
-            $service_id, $contact['generation'], hash('sha256', $code)
+        $recovery_code = RandomToken::generate();
+        $recovery_request = $this->model->save_service_recovery_code(
+            $service_id, $contact['generation'], hash('sha256', $recovery_code)
         );
-        if ($request['changed']) {
-            $this->email->send_confirmation_link($contact['email'], $service_id, $code);
+        if ($recovery_request['changed']) {
+            $this->recovery_mailer->send_confirmation_link($contact['recovery_email'], $service_id, $recovery_code);
         }
     }
 
     /** Consume the code and return the new token only after MySQL revokes prior access. */
-    public function confirm_replacement(string $service_id, string $code): string
+    public function confirm_replacement(string $service_id, string $recovery_code): string
     {
         $this->limiter->enforce_attempt_limit('confirm', 15);
-        [$token, $token_hash, $encrypted_token] = ServiceToken::issue($this->encryption_key);
-        $result = $this->model->redeem_service_recovery_code(
-            $service_id, hash('sha256', $code), $token_hash, $encrypted_token
+        [$service_token, $new_token_hash, $encrypted_service_token] = ServiceToken::issue($this->encryption_key);
+        $redemption = $this->model->redeem_service_recovery_code(
+            $service_id, hash('sha256', $recovery_code), $new_token_hash, $encrypted_service_token
         );
-        if (!$result['changed']) {
+        if (!$redemption['changed']) {
             throw new Problem('invalid_or_expired_link', 400);
         }
-        return $token;
+        return $service_token;
     }
 }

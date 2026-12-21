@@ -6,14 +6,17 @@ final class UserSessions
     public function __construct(private SessionModel $model) {}
 
     /** Let MySQL enforce the per-user cleanup interval after successful authentication. */
-    public function delete_expired_sessions_if_due(string $service_id, string $user_id): void
+    public function delete_expired_user_sessions_if_due(string $service_id, string $user_id): void
     {
         $this->model->delete_expired_user_sessions_if_due($service_id, $user_id);
     }
 
     /** Return the new session secret once. Only its digest goes to storage. */
-    public function create_user_session(string $service_id, string $user_id, bool $password_change_suggested): array
-    {
+    public function add_new_user_session(
+        string $service_id,
+        string $user_id,
+        bool $password_change_suggested
+    ): array {
         $session_id = RandomToken::generate();
         $session = $this->model->add_new_user_session(
             $service_id, $user_id, hash('sha256', $session_id)
@@ -27,18 +30,18 @@ final class UserSessions
     }
 
     /** Extend a matching live session. An empty result requires a fresh login. */
-    public function refresh_active_session(string $service_id, string $user_id, mixed $session_id): array
-    {
-        if (!is_string($session_id) || !preg_match('/^[a-f0-9]{64}$/D', $session_id)) {
-            throw new Problem('authentication_required', 401);
-        }
+    public function refresh_active_user_session(
+        string $service_id,
+        string $user_id,
+        string $session_id
+    ): array {
         $session = $this->model->refresh_active_user_session(
             $service_id, $user_id, hash('sha256', $session_id)
         );
         if (!$session) {
             throw new Problem('authentication_required', 401);
         }
-        $this->delete_expired_sessions_if_due($service_id, $user_id);
+        $this->delete_expired_user_sessions_if_due($service_id, $user_id);
         return [
             'status' => 'ok',
             'expires_at' => $session['expires_at'],
@@ -47,7 +50,7 @@ final class UserSessions
     }
 
     /** Return database JSON unchanged. Even overdue cleanup must leave this read alone. */
-    public function count_active_sessions(string $service_id, string $user_id): string
+    public function count_active_user_sessions(string $service_id, string $user_id): string
     {
         $count = $this->model->count_active_user_sessions($service_id, $user_id);
         return $count['payload'] ?? throw new Problem('user_not_found', 404);

@@ -5,7 +5,7 @@ final class ServiceAdministration
 {
     public function __construct(private ServiceAdministrationModel $model, private string $encryption_key) {}
 
-    public function list_services(): array
+    public function list_service_requests_and_accounts(): array
     {
         return $this->model->list_service_requests_and_accounts();
     }
@@ -28,9 +28,9 @@ final class ServiceAdministration
     /** Release the new token only when MySQL accepts the requested state transition. */
     private function issue_service_token(callable $save_token, string $service_id): string
     {
-        [$token, $token_hash, $encrypted_token] = ServiceToken::issue($this->encryption_key);
-        $this->require_service_change($save_token($service_id, $token_hash, $encrypted_token));
-        return $token;
+        [$service_token, $new_token_hash, $encrypted_service_token] = ServiceToken::issue($this->encryption_key);
+        $this->require_service_change($save_token($service_id, $new_token_hash, $encrypted_service_token));
+        return $service_token;
     }
 
     public function reject_service_request(string $service_id): void
@@ -43,9 +43,9 @@ final class ServiceAdministration
         $this->require_service_change($this->model->disable_service($service_id));
     }
 
-    public function set_service_allowed_networks(string $service_id, string $networks): void
+    public function set_service_allowed_networks(string $service_id, string $allowed_networks): void
     {
-        $this->require_service_change($this->model->set_service_allowed_networks($service_id, $networks));
+        $this->require_service_change($this->model->set_service_allowed_networks($service_id, $allowed_networks));
     }
 
     /** Reject stale or invalid transitions so the page cannot report a false success. */

@@ -20,8 +20,11 @@ final class SessionModel
     }
 
     /** Return expiry and password advice only when the session is live and owned by this user. */
-    public function refresh_active_user_session(string $service_id, string $user_id, string $session_hash): array
-    {
+    public function refresh_active_user_session(
+        string $service_id,
+        string $user_id,
+        string $session_hash
+    ): array {
         return $this->database->fetch_procedure_row(
             'procedure_refresh_active_user_session', $service_id, $user_id, $session_hash
         );
@@ -30,6 +33,8 @@ final class SessionModel
     /** Return count JSON for a known user. An empty result distinguishes missing users from zero sessions. */
     public function count_active_user_sessions(string $service_id, string $user_id): array
     {
-        return $this->database->fetch_procedure_row('procedure_count_active_user_sessions', $service_id, $user_id);
+        return $this->database->fetch_procedure_row(
+            'procedure_count_active_user_sessions', $service_id, $user_id
+        );
     }
 }

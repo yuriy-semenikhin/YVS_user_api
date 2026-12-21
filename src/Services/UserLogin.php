@@ -12,7 +12,7 @@ final class UserLogin
         if (!$verified_user) {
             throw new Problem('invalid_credentials', 401);
         }
-        $this->sessions->delete_expired_sessions_if_due($service_id, $user_id);
-        return $this->sessions->create_user_session($service_id, $user_id, (bool)$verified_user['password_change_suggested']);
+        $this->sessions->delete_expired_user_sessions_if_due($service_id, $user_id);
+        return $this->sessions->add_new_user_session($service_id, $user_id, (bool)$verified_user['password_change_suggested']);
     }
 }

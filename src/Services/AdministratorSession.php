@@ -8,23 +8,23 @@ final class AdministratorSession
     /** Extend an active administrator session without reviving an expired one. */
     public function refresh_if_active(): bool
     {
-        if (($_SESSION['admin'] ?? 0) <= time() - 1800) {
+        if (($_SESSION['administrator_last_activity_at'] ?? 0) <= time() - 1800) {
             return false;
         }
-        $_SESSION['admin'] = time();
+        $_SESSION['administrator_last_activity_at'] = time();
         return true;
     }
 
     /** Replace the session ID and form token after successful verification. */
-    public function log_in(string $login, string $password): void
+    public function log_in(string $administrator_login, string $password): void
     {
         $this->limiter->enforce_attempt_limit('admin', 10);
-        $administrator = $this->model->verify_administrator_password($login, $password);
+        $administrator = $this->model->verify_administrator_password($administrator_login, $password);
         if (!$administrator) {
             throw new Problem('invalid_credentials', 401);
         }
         session_regenerate_id(true);
-        $_SESSION = ['csrf'=>RandomToken::generate(), 'admin'=>time()];
+        $_SESSION = ['csrf'=>RandomToken::generate(), 'administrator_last_activity_at'=>time()];
     }
 
     /** Discard administrator state before the controller redirects. */

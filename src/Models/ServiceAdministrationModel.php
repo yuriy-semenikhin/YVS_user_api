@@ -11,51 +11,62 @@ final class ServiceAdministrationModel
         return $this->database->call_stored_procedure('procedure_list_service_requests_and_accounts');
     }
 
-    /** Report whether the requested transition affected the selected service. */
-    public function approve_service_request(string $service_id, string $token_hash, string $encrypted_token): bool
-    {
-        $result = $this->database->fetch_procedure_row(
-            'procedure_approve_service_request', $service_id, $token_hash, $encrypted_token
+    /** Activate a pending request and store its first token. False means no change. */
+    public function approve_service_request(
+        string $service_id,
+        string $new_token_hash,
+        string $encrypted_service_token
+    ): bool {
+        $service_change = $this->database->fetch_procedure_row(
+            'procedure_approve_service_request', $service_id, $new_token_hash, $encrypted_service_token
         );
-        return (bool)$result['changed'];
+        return (bool)$service_change['changed'];
     }
 
-    /** Report whether the requested transition affected the selected service. */
-    public function enable_service(string $service_id, string $token_hash, string $encrypted_token): bool
-    {
-        $result = $this->database->fetch_procedure_row(
-            'procedure_enable_service', $service_id, $token_hash, $encrypted_token
+    /** Issue fresh credentials only for a disabled service. False means no change. */
+    public function enable_service(
+        string $service_id,
+        string $new_token_hash,
+        string $encrypted_service_token
+    ): bool {
+        $service_change = $this->database->fetch_procedure_row(
+            'procedure_enable_service', $service_id, $new_token_hash, $encrypted_service_token
         );
-        return (bool)$result['changed'];
+        return (bool)$service_change['changed'];
     }
 
-    /** Report whether the requested transition affected the selected service. */
-    public function reset_service_token(string $service_id, string $token_hash, string $encrypted_token): bool
-    {
-        $result = $this->database->fetch_procedure_row(
-            'procedure_reset_service_token', $service_id, $token_hash, $encrypted_token
+    /** Immediately replace the credentials of an active service. False means no change. */
+    public function reset_service_token(
+        string $service_id,
+        string $new_token_hash,
+        string $encrypted_service_token
+    ): bool {
+        $service_change = $this->database->fetch_procedure_row(
+            'procedure_reset_service_token', $service_id, $new_token_hash, $encrypted_service_token
         );
-        return (bool)$result['changed'];
+        return (bool)$service_change['changed'];
     }
 
-    /** Report whether the requested transition affected the selected service. */
+    /** Reject only a pending request, clearing any credential material. False means no change. */
     public function reject_service_request(string $service_id): bool
     {
-        $result = $this->database->fetch_procedure_row('procedure_reject_service_request', $service_id);
-        return (bool)$result['changed'];
+        $service_change = $this->database->fetch_procedure_row('procedure_reject_service_request', $service_id);
+        return (bool)$service_change['changed'];
     }
 
-    /** Report whether the requested transition affected the selected service. */
+    /** Revoke tokens and recovery codes when disabling an active service. False means no change. */
     public function disable_service(string $service_id): bool
     {
-        $result = $this->database->fetch_procedure_row('procedure_disable_service', $service_id);
-        return (bool)$result['changed'];
+        $service_change = $this->database->fetch_procedure_row('procedure_disable_service', $service_id);
+        return (bool)$service_change['changed'];
     }
 
-    /** Report whether the requested transition affected the selected service. */
-    public function set_service_allowed_networks(string $service_id, string $networks): bool
+    /** Store the validated allowlist and invalidate stale rotation attempts. False means no change. */
+    public function set_service_allowed_networks(string $service_id, string $allowed_networks): bool
     {
-        $result = $this->database->fetch_procedure_row('procedure_set_service_allowed_networks', $service_id, $networks);
-        return (bool)$result['changed'];
+        $service_change = $this->database->fetch_procedure_row(
+            'procedure_set_service_allowed_networks', $service_id, $allowed_networks
+        );
+        return (bool)$service_change['changed'];
     }
 }
