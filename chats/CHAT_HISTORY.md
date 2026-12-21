@@ -26,3 +26,6 @@ historical records; current rules are in [PRINCIPLES.md](../PRINCIPLES.md).
 Store each original conversation separately; append subsequent messages without
 discarding earlier records. Keep chronological summaries in ../PROJECT_LOG.md.
 Update this index with lookup hints and completeness status.
+
+[File organization and KISS](principles-reconciliation.md#later-excerpt-on-file-organization)
+is a later excerpt from the same incomplete conversation.

@@ -14,3 +14,7 @@
 Keep maps small; list responsibilities, interfaces, dependencies and real paths.
 Keep transcripts intact independently of summaries; do not split a conversation
 into topic summaries as a substitute. Load original records only when needed.
+
+Use the [file organization rules](../PRINCIPLES.md#file-organization-and-traceability)
+when mapping workflows. Check [PHP responsibilities](../PRINCIPLES.md#php-file-structure-and-responsibilities)
+against the [source directory guide](../src/README.md).

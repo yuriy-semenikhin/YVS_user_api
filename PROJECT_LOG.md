@@ -1,5 +1,13 @@
 # Project log
 
+## File organization and PHP responsibilities
+
+The [file organization discussion](chats/principles-reconciliation.md)
+clarified that KISS applies to file boundaries. Keep related steps together
+and document the execution path. Added [general file rules](PRINCIPLES.md#file-organization-and-traceability)
+and [PHP responsibilities](PRINCIPLES.md#php-file-structure-and-responsibilities).
+This guidance change leaves existing files and workflows in place.
+
 ## Reconciliation after d3da21c
 
 The [map and chat discussion](chats/principles-reconciliation.md) identified

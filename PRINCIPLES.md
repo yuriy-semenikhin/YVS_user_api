@@ -35,6 +35,27 @@ Name operations with a verb and a specific subject. Include units when they
 clarify a value. Give each rule one authoritative implementation and reuse it.
 Check permissions independently at every trust boundary.
 
+### File organization and traceability
+
+**KISS applies to files and directories.** Give each file one clear purpose.
+Keep related steps together when they change for the same reason. Split a
+file when responsibilities change independently. A line count alone is no
+reason to split it. Avoid a separate file for every small step.
+
+Group related files under descriptive names. Keep paths shallow. Add a
+directory only when it helps someone find the owner of a change. Avoid
+catch-all files such as `utils.php`, `common.php` and `functions.php`.
+
+Make each file’s purpose, callers, dependencies, results and side effects
+easy to identify. Use names and explicit calls first. Add a short comment
+where the boundary is unclear. Keep the call sequence in the component map
+so each file need not repeat it.
+
+For each operation, link the files in execution order from entry point to
+result. Name the functions and procedures involved. Mark where data changes
+and where failures return. A maintainer should be able to follow one request
+without searching unrelated files.
+
 ### Preserve decisions across branches
 
 Before editing shared guidance, fetch the current default branch and compare
@@ -126,6 +147,22 @@ when a later summary simply omits them. Record unresolved conflicts.
 
 Use `main` for this repository. Check the published branch before updating
 guidance and verify the resulting commit on GitHub.
+
+### PHP file structure and responsibilities
+
+Keep one PHP class per file. Match the filename to the class name exactly,
+including case, followed by `.php`. For example, `SessionModel` lives in
+[`SessionModel.php`](src/Models/SessionModel.php).
+
+- Controllers receive requests and dispatch the requested operation.
+- Services own business decisions and the order of steps.
+- Models map named operations to stored procedures and own argument order.
+- `DB_class` binds values, executes calls and reads results.
+- Views render prepared data. Complete state changes before rendering.
+
+Keep each responsibility in its existing home. Add a class only when it
+has a distinct job. See the [source directory guide](src/README.md) and
+[request flow](docs/architecture.md).
 
 ### Service isolation
 

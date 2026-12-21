@@ -51,3 +51,12 @@ Several of these responsibilities remain in `AGENTS.md`, but they should also be
 ## User
 
 You should.
+
+## Later excerpt on file organization
+
+Intervening messages omitted. Timestamps unavailable.
+
+## User
+
+Let's start from adding (ADDING!!!!) those principles, so that we have a solid starting point.
+Remember Files Still follow KISS.
