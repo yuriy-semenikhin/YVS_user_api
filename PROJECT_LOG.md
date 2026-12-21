@@ -1,5 +1,18 @@
 # Project log
 
+## Apply file and naming principles across the implementation
+
+[Owner request](chats/principles-reconciliation.md#implementation-follow-up).
+Replaced ambiguous service and user identifiers in the active five-table
+schema and carried their names through MySQL routines, PHP, browser fields
+and tests. The public JSON contract stays stable. See the [transfer guide](docs/database.md#moving-data-from-the-previous-five-table-schema)
+for existing installations and [form changes](docs/services.md) for automation.
+
+The [maps](PROJECT_MAP.md) now trace HTTP dispatch, authorization, model
+calls, writes and failures. The tests compare model signatures with installed
+procedures and verify that denied database calls reveal no internal details.
+The saved task and historical drafts retain their original wording.
+
 ## File organization and PHP responsibilities
 
 The [file organization discussion](chats/principles-reconciliation.md)

@@ -1,7 +1,7 @@
 # HTTP API v1
 
 Send HTTPS requests from the service backend. Every endpoint requires
-`X-Service-ID: <decimal id>` and `Authorization: Bearer <64 lowercase hex characters>`.
+`X-Service-ID: <decimal service_id>` and `Authorization: Bearer <64 lowercase hex characters>`.
 Use application/json for POST bodies (8192 bytes maximum). Keep credentials out of URLs and browser code.
 
 | Request | JSON input | Successful fields in addition to status=ok |

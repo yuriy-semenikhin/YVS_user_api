@@ -2,6 +2,13 @@
 
 Request a service at / with a name, recovery email, password and optional list of IP addresses or CIDRs. Each name/email pair is unique. An email can serve multiple independent services. The numeric request ID becomes usable only upon approval.
 
+Browser form fields use `service_name`, `recovery_email`, `allowed_networks`,
+`service_id`, `administrator_login` and `recovery_code`. Reload forms after
+deploying this revision. Existing automation posting the earlier `name`, `email`,
+`networks`, `id`, `login` or `code` fields must use the corresponding new names.
+The `networks` action still saves the allowlist. Existing administrator sessions
+require a new login. The recovery URL fragment format is unchanged.
+
 Use /admin for approval, rejection, disabling, enabling, replacement and saving IP restrictions. Save network edits separately before approval. Disabling blocks all API calls. Enabling or resetting issues a fresh token with no overlap. Existing user sessions retain their own expiry.
 
 At three hours, the next authenticated call conditionally replaces the current token. The generation check makes competing requests converge on the same replacement. The database clock starts the ten-second overlap at issuance. Previous-token calls receive the current token without extending that window. See [client requirements](api.md).

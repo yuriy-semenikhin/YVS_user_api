@@ -29,3 +29,6 @@ Update this index with lookup hints and completeness status.
 
 [File organization and KISS](principles-reconciliation.md#later-excerpt-on-file-organization)
 is a later excerpt from the same incomplete conversation.
+
+[Applying the principles across the project](principles-reconciliation.md#implementation-follow-up)
+is a subsequent user excerpt from that conversation.

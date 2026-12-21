@@ -60,3 +60,11 @@ Intervening messages omitted. Timestamps unavailable.
 
 Let's start from adding (ADDING!!!!) those principles, so that we have a solid starting point.
 Remember Files Still follow KISS.
+
+## Implementation follow-up
+
+Later user excerpt. Intervening messages omitted. Timestamp unavailable.
+
+### User
+
+now. update the entire project according to those orinciples.

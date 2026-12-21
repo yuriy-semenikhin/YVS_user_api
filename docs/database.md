@@ -7,3 +7,70 @@ MySQL 8.4 InnoDB handles ordinary statement locking. There are no explicit trans
 For database name yvsapi the installer creates yvsapi_owner (locked definer with schema DML and EXECUTE), yvsapi_api and yvsapi_admin. The latter accounts receive individual routine grants only. Both can record rate-limit attempts. Each account can otherwise execute only its own group of procedures. Installer privileges never belong in the web configuration.
 
 Setup also installs [private procedures](../database/private_procedures.sql) and [session policy functions](../database/session_policy.sql). Read [password prerequisites](passwords.md) first.
+
+## Identifier changes
+
+The active schema uses `services.service_id`, `users.user_id` and the same
+column names in foreign keys. A model parameter such as `$user_id` binds to
+`var_user_id` in its procedure. A user remains identified by both
+`service_id` and `user_id`. Service fields are `service_name`, `service_state`,
+`recovery_email` and `allowed_networks`. Administrator accounts use
+`administrator_login`. The [original task](../technical_task.md) uses earlier
+field labels. The [JSON contract](api.md) remains unchanged.
+
+## Moving data from the previous five-table schema
+
+Only use this example for the five-table InnoDB schema from commit
+`acf2e70` on the same server. It does not apply to the historical four-table
+draft. Plan a maintenance window, pause writes and take verified private
+backups of the old database and configuration. Practice on a copy first.
+
+1. Install the new version into a **different, empty database** with its own
+   accounts and configuration. Keep it offline. Choose an existing administrator
+   login for bootstrap. Check that the source has that login and that the new
+   database contains only the bootstrap account.
+2. As the database administrator, substitute the two schema names below.
+   Stop on any error. The update replaces the bootstrap password record
+   with the matching original. The remaining insert copies other administrators.
+   Never give runtime accounts cross-database grants.
+
+```sql
+INSERT INTO newapi.services
+    (service_id, service_name, recovery_email, password_salt, password_hash,
+     service_state, allowed_networks, current_token_hash, previous_token_hash,
+     encrypted_service_token, token_issued_at, generation, recovery_code_hash, recovery_expires_at)
+SELECT id, name, email, password_salt, password_hash, state, networks,
+       current_token_hash, previous_token_hash, encrypted_service_token,
+       token_issued_at, generation, recovery_code_hash, recovery_expires_at
+FROM oldapi.services;
+
+INSERT INTO newapi.users
+    (service_id, user_id, password_salt, password_hash, password_set_at, last_session_cleanup_at)
+SELECT service_id, id, password_salt, password_hash, password_set_at, last_session_cleanup_at
+FROM oldapi.users;
+
+INSERT INTO newapi.sessions (service_id, user_id, session_hash, last_activity_at)
+SELECT service_id, user_id, session_hash, last_activity_at FROM oldapi.sessions;
+
+INSERT INTO newapi.attempts (attempt_bucket_hash, window_started_at, attempt_count)
+SELECT attempt_bucket_hash, window_started_at, attempt_count FROM oldapi.attempts;
+
+UPDATE newapi.administrators AS target
+JOIN oldapi.administrators AS source ON source.login = target.administrator_login
+SET target.password_salt = source.password_salt, target.password_hash = source.password_hash;
+
+INSERT INTO newapi.administrators (administrator_login, password_salt, password_hash)
+SELECT source.login, source.password_salt, source.password_hash
+FROM oldapi.administrators AS source
+LEFT JOIN newapi.administrators AS target ON source.login = target.administrator_login
+WHERE target.administrator_login IS NULL;
+```
+
+3. Carry over the old private `key` value for sealed tokens. Keep the new
+   runtime connections and grants. Preserve the original service AUTO_INCREMENT
+   counter if it exceeds the new one. Compare all table counts, identifiers and
+   credential records privately. Check authentication and session ownership
+   before switching traffic. Reload browser forms and sign back into admin.
+4. Switch code and configuration together. Until writes resume, rollback means
+   pointing back to the untouched old deployment. After new writes, reconcile
+   data before rolling back. Never rerun the copy against a partial target.

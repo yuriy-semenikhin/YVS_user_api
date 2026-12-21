@@ -1,7 +1,22 @@
-# API operations
+# HTTP requests
 
-Responsibilities and rules: [focused design](../docs/api.md).
-Interfaces: JSON /api/v1/; endpoint contracts implemented.
-Dependencies: service credentials, user ownership and sessions.
+1. [public/index.php](../public/index.php) loads [bootstrap.php](../src/bootstrap.php),
+   checks installation and HTTPS, selects the runtime account and wires dependencies.
+   Setup in progress returns 503. Insecure production requests return 403.
+2. [ApiRouter::dispatch](../src/Controllers/ApiRouter.php) checks the path and method
+   (404 or 405), then runs [service authentication and rotation](services.md#api-access).
+3. [ApiRequest::read_json_body](../src/Http/ApiRequest.php) checks POST media type,
+   body size and JSON (415 or 400). Registration and login record a
+   [password attempt](database.md#attempts) before reading credentials.
 
-[API](../src/Controllers/ApiRouter.php) · [Forms](../src/Controllers/ServiceFormController.php) · [Procedures](../database/api_procedures.sql)
+| Route under `/api/v1` | Next operation |
+| --- | --- |
+| POST /users | [Register](authentication.md#registration) |
+| POST /sessions | [Log in](authentication.md#login) |
+| POST /sessions/check | [Refresh](sessions.md#refresh) |
+| GET /users/{user_id}/sessions/count | [Count](sessions.md#count) directly from the path |
+
+The front controller catches [Problem](../src/Http/Problem.php) and hides
+unexpected errors behind 500. [JsonResponse::send](../src/Http/JsonResponse.php)
+includes any rotated `new_token` even on failure. See the [API contract](../docs/api.md).
+Browser requests follow the [form path](operations.md#forms).
