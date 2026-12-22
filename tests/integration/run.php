@@ -136,7 +136,15 @@ try {
         copy("$project_directory/src/$file", $destination);
     }
     $test_configuration_file="$test_directory/config/local.php";
-    install($setup,$test_configuration_file);
+    $installation_file = "$test_directory/config/install.php";
+    save_runtime_configuration($installation_file, $setup);
+    install($installation_file, $test_configuration_file);
+    expect(!file_exists($installation_file), 'installation credentials removed');
+    $routine_definers = $fixture_database->query(
+        'SELECT DISTINCT DEFINER, SECURITY_TYPE FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE()'
+    )->fetch_all(MYSQLI_NUM);
+    $database_administrator = $fixture_database->query('SELECT CURRENT_USER()')->fetch_row()[0];
+    expect($routine_definers === [[$database_administrator, 'DEFINER']], 'routines use existing database administrator');
     verify_model_signatures($fixture_database, $application_classes);
     $salt = random_bytes(32);
     foreach (["short\0password ", random_bytes(80)] as $sample) {
@@ -147,13 +155,30 @@ try {
         expect(hash_equals($expected, $derived), 'database PBKDF2 interoperability');
     }
     $configuration=require $test_configuration_file;
+    expect(array_keys($configuration) === ['origin', 'key', 'admin', 'api']
+        && $configuration['admin'][1] === $test_database_name.'_admin'
+        && $configuration['api'][1] === $test_database_name.'_api', 'runtime configuration contains only web accounts');
     $configuration['test_mailbox']="$test_directory/mail";
     file_put_contents($test_configuration_file,"<?php return ".var_export($configuration,true).";");
     try {
-        install($setup,$test_configuration_file);
+        save_runtime_configuration($installation_file, $setup);
+        install($installation_file, $test_configuration_file);
         throw new LogicException('Reinstallation accepted');
     } catch (RuntimeException $exception) {
         expect(str_contains($exception->getMessage(),'existing'),'installation guard');
+    }
+
+    unlink($installation_file);
+
+    // SHOW GRANTS also lists USAGE, MySQL's entry for an account with no global privileges.
+    foreach (['api', 'admin'] as $role) {
+        $runtime_database = new mysqli(...$configuration[$role]);
+        foreach ($runtime_database->query('SHOW GRANTS')->fetch_all(MYSQLI_NUM) as [$grant]) {
+            $allowed = str_starts_with($grant, 'GRANT USAGE ON *.* TO ')
+                || str_starts_with($grant, "GRANT EXECUTE ON PROCEDURE `$test_database_name`.");
+            expect($allowed && !str_contains($grant, 'WITH GRANT OPTION'), "$role has only per-procedure execution rights");
+        }
+        $runtime_database->close();
     }
 
     // Verify role isolation before starting HTTP requests.
@@ -329,7 +354,7 @@ try {
         rmdir($test_directory);
     }
     $fixture_database->query("DROP DATABASE $test_database_name");
-    foreach (['admin','api','owner'] as $role) {
+    foreach (['admin','api'] as $role) {
         $fixture_database->query("DROP USER IF EXISTS '{$test_database_name}_{$role}'@'localhost'");
     }
 }

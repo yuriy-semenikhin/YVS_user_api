@@ -25,14 +25,6 @@ function connect_to_empty_database(array $connection): mysqli
     return $database;
 }
 
-function create_procedure_owner(mysqli $database, string $database_name): string
-{
-    $owner = "'{$database_name}_owner'@'localhost'";
-    $database->query("CREATE USER $owner ACCOUNT LOCK");
-    $database->query("GRANT SELECT, INSERT, UPDATE, DELETE, EXECUTE ON `$database_name`.* TO $owner");
-    return $owner;
-}
-
 function create_runtime_account(mysqli $database, array $connection, string $account_host, string $role): array
 {
     [$host, , , $database_name, $port, $socket] = $connection;
@@ -52,14 +44,14 @@ function installation_statements(string $filename): Generator
     }
 }
 
-function install_procedure_group(mysqli $database, string $database_name, string $owner, string $group, array $accounts): void
+function install_procedure_group(mysqli $database, string $database_name, string $group, array $accounts): void
 {
     foreach (installation_statements($group.'_procedures') as $statement) {
         if (!preg_match('/^CREATE PROCEDURE (procedure_[a-z_]+)\(/', $statement, $matches)) {
             throw new RuntimeException('Invalid procedure definition');
         }
         $procedure_name = $matches[1];
-        $database->query(str_replace('CREATE PROCEDURE', "CREATE DEFINER=$owner PROCEDURE", $statement));
+        $database->query($statement);
         foreach ($accounts as $account) {
             $database->query("GRANT EXECUTE ON PROCEDURE `$database_name`.$procedure_name TO $account");
         }
@@ -76,14 +68,17 @@ function save_runtime_configuration(string $destination, array $configuration): 
     }
 }
 
-function install(array $settings, string $destination): void
+function install(string $installation_file, string $destination): void
 {
+    if (!is_file($installation_file)) {
+        throw new RuntimeException('Missing install.php');
+    }
+    $settings = require $installation_file;
     validate_installation_settings($settings, $destination);
     PasswordPolicy::validate_new_password($settings['admin_password']);
     $database = connect_to_empty_database($settings['connection']);
     $database_name = $settings['connection'][3];
     $account_host = $settings['account_host'];
-    $owner = create_procedure_owner($database, $database_name);
     $configuration = ['origin'=>$settings['origin'], 'key'=>RandomToken::generate()];
     foreach (['admin','api'] as $role) {
         $configuration[$role] = create_runtime_account($database, $settings['connection'], $account_host, $role);
@@ -92,29 +87,29 @@ function install(array $settings, string $destination): void
     foreach (installation_statements('schema') as $statement) {
         $database->query($statement);
     }
+    // MySQL records the authenticated installation account as the routine definer.
     foreach ([...installation_statements("password_policy"), ...installation_statements("session_policy")] as $function) {
-        $database->query(str_replace('CREATE FUNCTION', "CREATE DEFINER=$owner FUNCTION", $function));
+        $database->query($function);
     }
-    // Only the definer and installer may call the password and bootstrap routines.
-    install_procedure_group($database, $database_name, $owner, 'private', []);
-    install_procedure_group($database, $database_name, $owner, 'admin', [$accounts['admin']]);
-    install_procedure_group($database, $database_name, $owner, 'api', [$accounts['api']]);
-    install_procedure_group($database, $database_name, $owner, 'shared', $accounts);
+    // The web accounts receive grants only on their assigned procedures.
+    install_procedure_group($database, $database_name, 'private', []);
+    install_procedure_group($database, $database_name, 'admin', [$accounts['admin']]);
+    install_procedure_group($database, $database_name, 'api', [$accounts['api']]);
+    install_procedure_group($database, $database_name, 'shared', $accounts);
     $database->execute_query('CALL procedure_create_first_administrator(?, ?)', [
         $settings['admin'], $settings['admin_password']
     ]);
     $database->query('DROP PROCEDURE procedure_create_first_administrator');
     save_runtime_configuration($destination, $configuration);
+    if (!unlink($installation_file)) {
+        throw new RuntimeException('Runtime configuration saved. Remove config/install.php before serving requests.');
+    }
 }
 
 if (realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) {
     try {
-        $file = __DIR__.'/../config/install.php';
-        if (!is_file($file)) {
-            throw new RuntimeException('Missing install.php');
-        }
-        install(require $file, __DIR__.'/../config/local.php');
-        echo "Installed. Remove config/install.php before serving requests.\n";
+        install(__DIR__.'/../config/install.php', __DIR__.'/../config/local.php');
+        echo "Installed. Installation credentials removed.\n";
     } catch (Throwable $error) {
         fwrite(STDERR,"Setup failed at line ".$error->getLine()." (code ".$error->getCode()."). Check README.md.\n");
         exit(1);

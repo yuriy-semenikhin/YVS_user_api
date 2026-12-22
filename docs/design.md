@@ -23,7 +23,7 @@ All runtime SQL goes through named stored procedures. Use `DB_class::call_stored
 
 ### Why use stored procedures
 
-**Limit access.** Grant each runtime account `EXECUTE` only on the procedures it needs. Keep table privileges with a restricted routine owner. A compromised connection can still call granted routines, so each routine must restrict the rows, state changes and fields it exposes. The application must authenticate the caller before invoking it.
+**Limit access.** Grant each runtime account `EXECUTE` only on the procedures it needs. The existing database administrator defines the routines during installation. Its credentials are removed from the application after setup. A compromised connection can still call granted routines, so each routine must restrict the rows, state changes and fields it exposes. The application must authenticate the caller before invoking it.
 
 **Keep a rule in one place.** PHP and future clients can call the same database operation. A change to its internal query should leave callers alone when its inputs and results stay the same.
 

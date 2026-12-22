@@ -4,7 +4,9 @@ The CLI [installer](../bin/setup.php) reads [tables](../database/schema.sql) and
 
 MySQL 8.4 InnoDB handles ordinary statement locking. There are no explicit transactions or manual record locks. Conditional single-row updates handle rotation, approval and one-time recovery. Services hold sealed replacement material, token digests, network rules and recovery state. Users and sessions use service-scoped composite keys. Sessions hold SHA-256 digests of random secrets. The attempts table stores hashed throttle keys. Administrators have independent password hashes.
 
-For database name yvsapi the installer creates yvsapi_owner (locked definer with schema DML and EXECUTE), yvsapi_api and yvsapi_admin. The latter accounts receive individual routine grants only. Both can record rate-limit attempts. Each account can otherwise execute only its own group of procedures. Installer privileges never belong in the web configuration.
+For database name `yvsapi`, setup connects as the existing database administrator. MySQL uses that account as the definer for every function and procedure. Setup removes the file containing its credentials after saving the runtime configuration. The two web accounts, `yvsapi_api` and `yvsapi_admin`, receive individual procedure EXECUTE grants only. Both can record rate-limit attempts. Each account can otherwise execute only its own group of procedures. Installer privileges never belong in the web configuration.
+
+Earlier installations may still use the locked `yvsapi_owner` account. Check routine definers before retiring that account. Moving an existing installation requires recreating its routines under the database administrator and restoring the per-procedure grants before retiring the old definer.
 
 Setup also installs [private procedures](../database/private_procedures.sql) and [session policy functions](../database/session_policy.sql). Read [password prerequisites](passwords.md) first.
 

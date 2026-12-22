@@ -1,5 +1,9 @@
 # Project log
 
+## Database administrator and runtime permissions
+
+The [installer](bin/setup.php) uses the existing database administrator as the routine definer. After setup the application retains only API and web administration connections with per-procedure EXECUTE grants. This supersedes the earlier locked-owner design. The [database guide](docs/database.md) covers existing installations.
+
 ## Apply file and naming principles across the implementation
 
 [Owner request](chats/principles-reconciliation.md#implementation-follow-up).

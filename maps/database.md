@@ -1,12 +1,12 @@
 # Database calls
 
 [bin/setup.php](../bin/setup.php) validates settings, checks for an empty
-database, creates the locked owner and runtime accounts, then loads
+database, creates the API and web administration runtime accounts, then loads
 [schema.sql](../database/schema.sql), [password functions](../database/password_policy.sql)
 and [session functions](../database/session_policy.sql).
 `install_procedure_group` grants execution by file. Setup calls
 [procedure_create_first_administrator](../database/private_procedures.sql),
-drops that bootstrap procedure and writes private configuration last.
+drops that bootstrap procedure, saves the private runtime configuration and removes the installation credentials file.
 A failure can leave partial setup. See [installation](../README.md).
 
 ## Runtime
