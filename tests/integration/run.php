@@ -76,7 +76,7 @@ function send_http_request(string $path,int $status=200,?array $request_data=nul
         $headers[] = "Cookie: $cookie";
         if ($request_data!==null) {
             $headers[] = 'Content-Type: application/x-www-form-urlencoded';
-            $options['content'] = http_build_query($request_data+['csrf'=>$csrf_token]);
+            $options['content'] = http_build_query($request_data+['csrf_token'=>$csrf_token]);
         }
     }
     $options['header'] = $headers;
@@ -90,12 +90,15 @@ function send_http_request(string $path,int $status=200,?array $request_data=nul
     if (!str_contains($response_headers[0]," $status ")) {
         throw new RuntimeException("$path expected $status received ".$response_headers[0]);
     }
+    if ($status === 303) {
+        expect(in_array('Location: /admin', $response_headers, true), 'redirect to administrator page');
+    }
     foreach ($response_headers as $header) {
         if (preg_match('/^Set-Cookie: ([^;]+)/i',$header,$matches)) {
             $cookie = $matches[1];
         }
     }
-    if (preg_match('/name="csrf" value="([a-f0-9]+)"/',$body,$matches)) {
+    if (preg_match('/name="csrf_token" value="([a-f0-9]+)"/',$body,$matches)) {
         $csrf_token=$matches[1];
     }
     return $body;
@@ -122,7 +125,7 @@ try {
     $fixture_database->select_db($test_database_name);
     $connection[3]=$test_database_name;
     $password=RandomToken::generate();
-    $setup=['connection'=>$connection,'admin'=>'tester','admin_password'=>$password,
+    $setup=['connection'=>$connection,'administrator_login'=>'tester','administrator_password'=>$password,
         'account_host'=>'localhost','origin'=>'https://example.invalid'];
     mkdir($test_directory,0700);
     foreach (['public','src','templates','config'] as $directory) {
@@ -158,7 +161,7 @@ try {
         expect(hash_equals($expected, $derived), 'database PBKDF2 interoperability');
     }
     $configuration=require $test_configuration_file;
-    expect(array_keys($configuration) === ['origin', 'key', 'connection']
+    expect(array_keys($configuration) === ['origin', 'encryption_key', 'connection']
         && $configuration['connection'][1] === $runtime_username, 'one runtime connection in configuration');
     $installed_accounts = $fixture_database->execute_query(
         'SELECT User, Host FROM mysql.user WHERE User LIKE ?', [$test_database_name.'%']
@@ -185,7 +188,8 @@ try {
     }
     verify_model_signatures($runtime_database, $application_classes);
 
-    foreach (['CALL procedure_derive_new_password(NULL,@salt,@digest)', 'SELECT * FROM users', 'UPDATE services SET service_state=service_state'] as $forbidden_sql) {
+    foreach (['CALL procedure_derive_new_password(NULL,@salt,@digest)', 'SELECT * FROM users', 'SELECT * FROM policy_settings',
+        'UPDATE policy_settings SET setting_value=1', 'UPDATE services SET service_state=service_state'] as $forbidden_sql) {
         try {
             $runtime_database->query($forbidden_sql);
             throw new LogicException('Excess privileges');
@@ -193,6 +197,39 @@ try {
             expect(in_array($exception->getCode(),[1142,1370],true),"denied $forbidden_sql");
         }
     }
+    // Exercise the same policy updates a DBA makes while requests are served.
+    $set_policy = static function (string $name, int $value) use ($fixture_database): void {
+        $fixture_database->execute_query(
+            'UPDATE policy_settings SET setting_value=? WHERE setting_name=?', [$value, $name]
+        );
+    };
+    foreach (['session_lifetime_days' => 0, 'token_rotation_interval_seconds' => 10, 'token_overlap_seconds' => 10801] as $name => $value) {
+        try {
+            $set_policy($name, $value);
+            throw new LogicException("Invalid setting accepted: $name");
+        } catch (mysqli_sql_exception $error) {
+            expect(in_array($error->getCode(), [3819, 1644], true), "reject invalid $name");
+        }
+    }
+    $rate_model = new RateLimitModel(new DB_class($configuration['connection']));
+    $bucket = RandomToken::generate();
+    $set_policy('registration_attempt_limit', 1);
+    expect($rate_model->record_rate_limit_attempt($bucket, 'registration')['allowed']
+        && !$rate_model->record_rate_limit_attempt($bucket, 'registration')['allowed'], 'changed attempt limit');
+    $fixture_database->query('UPDATE attempts SET window_started_at=UTC_TIMESTAMP()-INTERVAL 30 SECOND');
+    $set_policy('rate_limit_window_seconds', 20);
+    expect((bool)$rate_model->record_rate_limit_attempt($bucket, 'registration')['allowed'], 'changed attempt window');
+    $set_policy('registration_attempt_limit', 10);
+    $set_policy('rate_limit_window_seconds', 300);
+    $fixture_database->query("DELETE FROM policy_settings WHERE setting_name='registration_attempt_limit'");
+    try {
+        $rate_model->record_rate_limit_attempt($bucket, 'registration');
+        throw new LogicException('Missing limit allowed');
+    } catch (mysqli_sql_exception $error) {
+        expect($error->getCode() === 1644, 'missing limit fails closed');
+    }
+    $fixture_database->query("INSERT INTO policy_settings VALUES ('registration_attempt_limit',10)");
+
     // Start the test application on loopback with an isolated browser session.
     $probe=stream_socket_server('tcp://127.0.0.1:0');
     $address=stream_socket_get_name($probe,false);
@@ -220,7 +257,7 @@ try {
     foreach (['service_name', 'recovery_email', 'allowed_networks', 'password'] as $field_name) {
         expect(str_contains($registration_form, 'name="'.$field_name.'"'), "form contains $field_name");
     }
-    send_http_request('/',403,['csrf'=>'bad']);
+    send_http_request('/',403,['csrf_token'=>'bad']);
     foreach (['First','Second'] as $service) {
         send_http_request('/',200,['service_name'=>$service,'recovery_email'=>'test@example.org','password'=>$password]);
     }
@@ -228,7 +265,7 @@ try {
     expect((int)$distinct_salts === 2, 'equal passwords have independent salts');
     $registration_request=['password'=>$password];
     send_api_request('users',401,$registration_request,[1,RandomToken::generate()]);
-    send_http_request('/admin', 401, ['action'=>'approve', 'service_id'=>1]);
+    send_http_request('/admin', 303, ['action'=>'approve', 'service_id'=>1]);
     $service_state = $fixture_database->query('SELECT service_state FROM services WHERE service_id=1')->fetch_row()[0];
     expect($service_state === 'pending', 'approval requires an authenticated administrator');
     send_http_request('/admin',401,['administrator_login'=>'tester','password'=>'bad']);
@@ -278,34 +315,63 @@ try {
     send_api_request('sessions/check',401,$user_fields+['session_id'=>RandomToken::generate()],$service_credentials);
     $fixture_database->query('UPDATE users SET password_set_at=UTC_TIMESTAMP()-INTERVAL 7 MONTH');
     $fixture_database->query('UPDATE sessions SET last_activity_at=UTC_TIMESTAMP()-INTERVAL 14 DAY');
+    $set_policy('password_change_advice_months', 8);
+    $set_policy('session_lifetime_days', 2);
+    $changed_session = send_api_request('sessions/check',200,$session_check,$service_credentials);
+    expect(!$changed_session['password_change_suggested']
+        && abs(strtotime($changed_session['expires_at'])-time()-2*86400)<10, 'changed lifetime and calendar advice');
+    $set_policy('password_change_advice_months', 6);
+    $set_policy('session_lifetime_days', 15);
     $refreshed_session=send_api_request('sessions/check',200,$session_check,$service_credentials);
     expect($refreshed_session['password_change_suggested'] && abs(strtotime($refreshed_session['expires_at'])-time()-15*86400)<10,'sliding expiry and advisory');
-    $fixture_database->query('UPDATE sessions SET last_activity_at=UTC_TIMESTAMP()-INTERVAL 16 DAY WHERE last_activity_at<UTC_TIMESTAMP()-INTERVAL 1 DAY');
+    $fixture_database->query('UPDATE sessions SET expires_at=UTC_TIMESTAMP()-INTERVAL 1 SECOND WHERE last_activity_at<UTC_TIMESTAMP()-INTERVAL 1 DAY');
+    $set_policy('session_lifetime_days', 30);
     expect(send_api_request($session_count_path,200,null,$service_credentials)['active_sessions']===1,'exclude expired before cleanup');
     $expired_session_response=send_api_request('sessions/check',401,$user_fields+['session_id'=>$second_session['session_id']],$service_credentials);
     expect($expired_session_response['status']==='authentication_required','expired session cannot renew');
     $session_count=fn()=>(int)$fixture_database->query('SELECT COUNT(*) FROM sessions')->fetch_row()[0];
     expect($session_count()===2,'cleanup interval');
-    $fixture_database->query('UPDATE users SET last_session_cleanup_at=UTC_TIMESTAMP()-INTERVAL 25 HOUR');
+    $set_policy('session_cleanup_interval_hours', 1);
+    $fixture_database->query('UPDATE users SET last_session_cleanup_at=UTC_TIMESTAMP()-INTERVAL 2 HOUR');
     send_api_request($session_count_path,200,null,$service_credentials);
     expect($session_count() === 2, 'count never deletes expired sessions');
     send_api_request('sessions/check', 200, $session_check, $service_credentials);
     expect($session_count() === 1, 'successful refresh performs due cleanup');
-    $fixture_database->query('UPDATE services SET token_issued_at=UTC_TIMESTAMP()-INTERVAL 4 HOUR WHERE service_id=1');
+    $set_policy('token_rotation_interval_seconds', 900);
+    $set_policy('token_overlap_seconds', 60);
+    $fixture_database->query('UPDATE services SET token_issued_at=UTC_TIMESTAMP()-INTERVAL 20 MINUTE WHERE service_id=1');
 
     // Verify the overlap window and reject the previous token after expiry.
     $replacement_token=send_api_request($session_count_path,200,null,$service_credentials)['new_token'];
     expect($replacement_token!==$service_credentials[1] && send_api_request($session_count_path,200,null,$service_credentials)['new_token']===$replacement_token,'repeat same replacement');
     $rotated_credentials=[1,$replacement_token];
     send_api_request($session_count_path,200,null,$rotated_credentials);
-    $fixture_database->query('UPDATE services SET token_issued_at=UTC_TIMESTAMP()-INTERVAL 10 SECOND WHERE service_id=1');
+    expect((int)$fixture_database->query('SELECT TIMESTAMPDIFF(SECOND, token_issued_at, previous_token_expires_at)
+        FROM services WHERE service_id=1')->fetch_row()[0] === 60, 'changed overlap stored at rotation');
+    $fixture_database->query('UPDATE services SET previous_token_expires_at=UTC_TIMESTAMP() WHERE service_id=1');
+    $set_policy('token_overlap_seconds', 120);
+    $fixture_database->query("DELETE FROM policy_settings WHERE setting_name='token_overlap_seconds'");
+    $missing = send_api_request($session_count_path,500,null,$rotated_credentials);
+    expect($missing === ['status'=>'server_error'], 'missing overlap fails without leaking SQL details');
+    try {
+        $fixture_database->query("INSERT INTO policy_settings VALUES ('token_overlap_seconds',900)");
+        throw new LogicException('Invalid restored overlap accepted');
+    } catch (mysqli_sql_exception $error) {
+        expect($error->getCode() === 1644, 'restored overlap must be shorter than rotation');
+    }
+    $fixture_database->query("INSERT INTO policy_settings VALUES ('token_overlap_seconds',120)");
     send_api_request($session_count_path,401,null,$service_credentials);
     send_api_request($session_count_path,200,null,$rotated_credentials);
 
     // Recovery, replay protection and immediate revocation
     send_http_request('/recover',200,['service_id'=>1,'password'=>'wrong']);
     expect(!is_file("$test_directory/mail"),'wrong password sends no email');
+    $set_policy('recovery_link_lifetime_minutes', 7);
     send_http_request('/recover',200,['service_id'=>1]+$registration_request);
+    $deadline = $fixture_database->query("SELECT DATE_FORMAT(recovery_expires_at,'%Y-%m-%d %H:%i:%s UTC')
+        FROM services WHERE service_id=1")->fetch_row()[0];
+    expect(abs(strtotime($deadline)-time()-420)<10 && str_contains(file_get_contents("$test_directory/mail"), $deadline),
+        'email shows the stored recovery deadline');
     preg_match('/#1:([a-f0-9]{64})/',file_get_contents("$test_directory/mail"),$matches);
     $confirm=['service_id'=>1,'recovery_code'=>$matches[1]];
     $confirmation_form = send_http_request('/confirm');
@@ -334,6 +400,22 @@ try {
     send_api_request($session_count_path,401,null,[1,$failed_login['new_token']]);
     send_api_request($session_count_path,200,null,[1,$reset_token]);
     send_http_request('/admin',400,['action'=>'unknown','service_id'=>1]);
+    $duplicate = send_http_request('/',200,['service_name'=>'First','recovery_email'=>'test@example.org','password'=>$password]);
+    expect(str_contains($duplicate, 'New requests are pending administrator approval.')
+        && (int)$fixture_database->query('SELECT COUNT(*) FROM services')->fetch_row()[0] === 3,
+        'duplicate name and email keep the public notice without inserting');
+
+    $set_policy('administrator_idle_timeout_seconds', 1);
+    send_http_request('/admin');
+    sleep(2);
+    $set_policy('administrator_idle_timeout_seconds', 1800);
+    $attempts = fn() => $fixture_database->query('SELECT SUM(attempt_count) FROM attempts')->fetch_row()[0];
+    $before = $attempts();
+    send_http_request('/admin',303,['action'=>'disable','service_id'=>1]);
+    expect($attempts() === $before && !str_contains(send_http_request('/admin'), 'First'),
+        'expired action redirects without login attempt or session revival');
+    send_api_request($session_count_path,200,null,[1,$reset_token]);
+    send_http_request('/admin',200,['administrator_login'=>'tester','password'=>$password]);
     send_http_request('/admin',303,['action'=>'logout']);
     expect(!str_contains(send_http_request('/admin'),'First'),'logout');
     echo "PASS integration, rotation, isolation and recovery\n";

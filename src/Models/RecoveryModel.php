@@ -13,7 +13,7 @@ final class RecoveryModel
         );
     }
 
-    /** Bind the code digest to the verified generation so a concurrent reset invalidates the request. */
+    /** Save the digest for the verified generation. Return the UTC deadline and change count. A stale generation changes nothing. */
     public function save_service_recovery_code(
         string $service_id,
         int $expected_generation,

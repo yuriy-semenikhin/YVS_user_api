@@ -131,3 +131,30 @@ Composer installs the [SQL password function](docs/passwords.md) within the appl
 ## PHP source organization
 
 Controllers route requests. Services coordinate business decisions. Models own procedure calls. See the [source guide](src/README.md) for a session example. HTTP contracts and SQL definitions are unchanged.
+
+## Step 0 verification at c05a3a3
+
+All 39 tracked PHP files passed lint. Both Composer suites passed with PHP
+8.4.28 and disposable MySQL 8.4.13 over a local socket. The Docker build
+ran out of disk space, so PHP and Composer ran outside the container.
+No application or test changes were needed.
+
+## Policy and maintenance fixes following c05a3a3
+
+The [review discussion](chats/policy-review.md) established that operational
+limits must be adjustable independently of deployment. The [principles](PRINCIPLES.md)
+now describe portable documentation and naming objectives. The administrator
+uses the shared runtime account with explicit authorization.
+
+Added [13 settings and an upgrade](docs/policy.md). Session and previous-token
+deadlines survive policy changes. Recovery email uses the deadline saved by
+MySQL. Renamed configuration and form inputs, shared service ID validation,
+clarified operation names and contracts, and moved duplicate handling to
+registration. Expired admin actions redirect without consuming a login attempt.
+The JSON API is unchanged. Service state rules and historical database example
+filenames remain open for separate review.
+
+PHP 8.4.28 lint passed for 41 files. Both Composer suites passed with
+96 integration checks on disposable MySQL 8.4.13. An upgrade rehearsal
+using the c05a3a3 schema retained live and expired session status and an
+expired previous token. All relative Markdown file links resolved.

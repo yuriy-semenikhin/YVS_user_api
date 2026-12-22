@@ -38,6 +38,10 @@ Choose the procedure in code. Validate input, authorize the caller and pass type
 - **All runtime database access goes through stored procedures.** Use object-oriented PHP with MySQLi and `DB_class`. Setup uses the existing MySQL administrator to install the schema, create the runtime account and bootstrap the first application administrator. Keep installation credentials out of runtime configuration.
 - **Concurrency is a separate decision.** Use conditional writes for the current operations. For example, rotate a token only if the expected generation still matches. Let MySQL handle ordinary statement locking. Avoid explicit transactions and manual locks for these flows. Revisit this decision if a future workflow requires several writes to succeed or fail together.
 
+## Operational policy
+
+Use the [database settings](policy.md) for timing and attempt limits. Durations below describe installation defaults. Store credential deadlines when issued and check them before renewal.
+
 ## Credentials and service lifecycle
 
 - **Credential handling is a design requirement.** Centralize password derivation and verification in database routines so language clients never receive salts or password hashes. Use a vetted password derivation function with a fresh salt per password. A single SHA-256 digest is unsuitable. Use [ordinary schema routines](passwords.md) on stock MySQL. Never require server extensions, native plugins or a compiler. Keep password verification inside database procedures.

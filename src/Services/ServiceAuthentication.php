@@ -13,7 +13,7 @@ final class ServiceAuthentication
         string $authorization,
         string $client_address
     ): string {
-        if (!preg_match('/^[1-9][0-9]{0,17}$/D', $service_id)
+        if (!ServiceId::is_valid_service_id($service_id)
             || !preg_match('/^Bearer ([a-f0-9]{64})$/D', $authorization, $bearer)) {
             throw new Problem('invalid_service_token', 401);
         }
@@ -41,7 +41,7 @@ final class ServiceAuthentication
         int $expected_generation,
         string $presented_token_hash
     ): bool {
-        [$service_token, $new_token_hash, $encrypted_service_token] = ServiceToken::issue($this->encryption_key);
+        [$service_token, $new_token_hash, $encrypted_service_token] = ServiceToken::issue_service_token($this->encryption_key);
         $rotation = $this->model->rotate_service_token(
             $service_id, $expected_generation, $presented_token_hash, $new_token_hash, $encrypted_service_token
         );

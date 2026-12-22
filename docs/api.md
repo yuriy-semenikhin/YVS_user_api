@@ -11,9 +11,9 @@ Use application/json for POST bodies (8192 bytes maximum). Keep credentials out 
 | POST /api/v1/sessions/check | user_id, session_id | expires_at, password_change_suggested |
 | GET /api/v1/users/{user_id}/sessions/count | none | active_sessions |
 
-IDs are 32 lowercase hex characters for users and 64 for sessions. New passwords are 12–1024 bytes. Times use UTC ISO 8601. A successful check extends expiry by 15 days. An advisory after six calendar months never blocks login.
+IDs are 32 lowercase hex characters for users and 64 for sessions. New passwords are 12–1024 bytes. Times use UTC ISO 8601. A successful check sets a new deadline from the [current policy](policy.md), 15 days by default. An advisory after the configured interval (default six calendar months) never blocks login.
 
-**Process new_token on every response, including errors.** Store it immediately and atomically in the backend. A request using the old token during the ten-second overlap receives the same replacement. Coordinate workers so a delayed response cannot overwrite a more recent replacement. Never forward a service token to end users.
+**Process new_token on every response, including errors.** Store it immediately and atomically in the backend. A request using the old token during the overlap (default ten seconds) receives the same replacement. Coordinate workers so a delayed response cannot overwrite a more recent replacement. Never forward a service token to end users.
 
 Example login body
 ```json

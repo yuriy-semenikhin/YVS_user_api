@@ -12,7 +12,7 @@ final class ApiRouter
     ) {}
 
     /** Validate the route before authenticating. Rotation may also accompany a later error. */
-    public function dispatch(string $path): array|string
+    public function dispatch_api_request(string $path): array|string
     {
         $is_session_count = (bool) preg_match(
             '~^/api/v1/users/(?P<user_id>[a-f0-9]{32})/sessions/count$~D',
@@ -34,19 +34,19 @@ final class ApiRouter
 
         $request = ApiRequest::read_json_body();
         if ($path === '/api/v1/sessions/check') {
-            return $this->sessions->refresh_active_user_session(
-                $service_id, $request->user_id('authentication_required'), $request->session_id()
+            return $this->sessions->refresh_active_user_session_and_clean_up_expired_sessions_if_due(
+                $service_id, $request->read_user_id('authentication_required'), $request->session_id()
             );
         }
 
-        $this->limiter->enforce_attempt_limit("password:$service_id", 60);
+        $this->limiter->enforce_attempt_limit('password', $service_id);
         if ($path === '/api/v1/users') {
-            $registration_payload = $this->registration->register_user($service_id, $request->password());
+            $registration_payload = $this->registration->register_user($service_id, $request->read_password());
             http_response_code(201);
             return $registration_payload;
         }
-        return $this->login->authenticate_user(
-            $service_id, $request->user_id('invalid_credentials'), $request->password()
+        return $this->login->authenticate_user_clean_up_expired_sessions_if_due_and_create_session(
+            $service_id, $request->read_user_id('invalid_credentials'), $request->read_password()
         );
     }
 }

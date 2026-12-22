@@ -5,8 +5,8 @@ final class UserLogin
 {
     public function __construct(private UserModel $model, private UserSessions $sessions) {}
 
-    /** Start a session only after MySQL verifies the password within this service. */
-    public function authenticate_user(string $service_id, string $user_id, string $password): array
+    /** Verify scoped credentials or raise 401. Run due cleanup before creating and returning the new session. */
+    public function authenticate_user_clean_up_expired_sessions_if_due_and_create_session(string $service_id, string $user_id, string $password): array
     {
         $verified_user = $this->model->verify_user_password($service_id, $user_id, $password);
         if (!$verified_user) {

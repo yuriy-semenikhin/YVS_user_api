@@ -19,6 +19,7 @@ $application_classes = [
     'RequestRateLimiter' => 'Security/RequestRateLimiter.php',
     'NetworkAllowlist' => 'Security/NetworkAllowlist.php',
     'RandomToken' => 'Security/RandomToken.php',
+    'ServiceId' => 'Helpers/ServiceId.php',
     'RecoveryEmail' => 'Helpers/RecoveryEmail.php',
     'ApiRequest' => 'Http/ApiRequest.php',
     'ServiceFormInput' => 'Http/ServiceFormInput.php',

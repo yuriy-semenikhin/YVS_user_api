@@ -24,7 +24,7 @@ foreach (['127.0.0.1/33','::/129','bad','::1,invalid'] as $invalid_network) {
     }
 }
 $encryption_key = RandomToken::generate();
-[$service_token,$new_token_hash,$encrypted_service_token] = ServiceToken::issue($encryption_key);
+[$service_token,$new_token_hash,$encrypted_service_token] = ServiceToken::issue_service_token($encryption_key);
 check(ServiceToken::decrypt($encrypted_service_token,$encryption_key)===$service_token && $new_token_hash===hash('sha256',$service_token));
 $rejected_wrong_key = false;
 try {
@@ -64,3 +64,10 @@ foreach ($loaded_classes as $class_name) {
     }
 }
 echo "PASS class loading and database boundaries\n";
+
+check(ServiceId::is_valid_service_id('1'));
+check(ServiceId::is_valid_service_id(str_repeat('9', 18)));
+foreach (['', '0', '01', '-1', "1\n", str_repeat('9', 19)] as $invalid_id) {
+    check(!ServiceId::is_valid_service_id($invalid_id));
+}
+echo "PASS shared service ID validation\n";

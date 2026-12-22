@@ -14,7 +14,7 @@ and inserts the service-scoped user. The router returns 201 without a session.
 
 ## Login
 
-[UserLogin::authenticate_user](../src/Services/UserLogin.php) calls
+[UserLogin::authenticate_user_clean_up_expired_sessions_if_due_and_create_session](../src/Services/UserLogin.php) calls
 `UserModel::verify_user_password` → `procedure_verify_user_password` →
 [derive_password_digest](../database/password_policy.sql). A mismatch returns
 401 before any session write. A match returns the password age advisory,

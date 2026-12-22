@@ -19,7 +19,8 @@ final class ApiRequest
         return new self($body);
     }
 
-    public function password(): string
+    /** Return the JSON password unchanged. Reject empty, oversized or non-string values with 400. */
+    public function read_password(): string
     {
         $password = $this->body['password'] ?? null;
         if (!is_string($password) || strlen($password) > 1024 || $password === '') {
@@ -28,7 +29,8 @@ final class ApiRequest
         return $password;
     }
 
-    public function user_id(string $failure_status): string
+    /** Return a valid JSON user ID or use the caller’s authentication failure status with HTTP 401. */
+    public function read_user_id(string $failure_status): string
     {
         $user_id = $this->body['user_id'] ?? '';
         if (!is_string($user_id) || !preg_match('/^[a-f0-9]{32}$/D', $user_id)) {

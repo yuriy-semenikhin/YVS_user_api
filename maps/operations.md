@@ -10,7 +10,7 @@ See [security boundaries](../docs/security.md).
 → [FormSession::start](../src/Security/FormSession.php). Unknown routes return
 404 and unsupported methods return 405. Every POST requires
 `require_valid_submission` (403). [ServiceFormInput](../src/Http/ServiceFormInput.php)
-checks fields and [allowed networks](../src/Security/NetworkAllowlist.php) (422).
+uses `read_form_field`, `read_service_id` and `read_allowed_networks` to check fields and [allowed networks](../src/Security/NetworkAllowlist.php) (422).
 Public submissions follow [registration and recovery](services.md#registration-and-recovery).
 
 After processing, [ServicePage::render](../src/Http/ServicePage.php) loads
@@ -21,6 +21,7 @@ a plain status through the front controller.
 
 `/admin` → `handle_administrator_request` →
 [AdministratorSession::refresh_if_active](../src/Services/AdministratorSession.php).
+A live session renews its deadline using `AdministratorModel::get_administrator_idle_timeout` → `procedure_get_administrator_idle_timeout`. An expired action with valid CSRF redirects to /admin (303) without a login attempt.
 Login records an [attempt](database.md#attempts), then `log_in` calls
 [AdministratorModel::verify_administrator_password](../src/Models/AdministratorModel.php)
 → [DB_class](../src/Database/DB_class.php) → `procedure_verify_administrator_password`.

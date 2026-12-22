@@ -4,7 +4,7 @@ declare(strict_types=1);
 final class ServiceToken
 {
     /** The digest authenticates requests. The sealed copy supports overlap retries. */
-    public static function issue(string $encryption_key): array
+    public static function issue_service_token(string $encryption_key): array
     {
         $service_token = RandomToken::generate();
         $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);

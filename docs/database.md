@@ -10,12 +10,14 @@ Earlier installations may still use the locked `yvsapi_owner` account. Check rou
 
 Setup also installs [private procedures](../database/private_procedures.sql) and [session policy functions](../database/session_policy.sql). Read [password prerequisites](passwords.md) first.
 
+See [policy settings and upgrade instructions](policy.md) for the current schema.
+
 ## Upgrading from two runtime logins
 
 For an installation with the current schema and separate `api` and `admin` entries in `config/local.php`, reuse the existing `_api` login and password. Substitute your database name and MySQL account host in the examples.
 
 1. Pause requests and back up the private configuration. As the database administrator, run `SHOW GRANTS FOR 'yvsapi_admin'@'localhost'`. For each individual `GRANT EXECUTE ON PROCEDURE` in the application schema, repeat the grant with `TO 'yvsapi_api'@'localhost'`. The shared rate-limit grant is safe to repeat.
-2. Deploy the new PHP with a private `config/local.php` in which the existing `api` connection array is named `connection`. Remove the `admin` entry. Preserve the existing `key`, `origin` and file permissions.
+2. Deploy the new PHP with a private `config/local.php` in which the existing `api` connection array is named `connection`. Remove the `admin` entry. Preserve the existing key value as `encryption_key`, the origin and file permissions. Apply the [policy upgrade](policy.md) before serving requests.
 3. Check the per-procedure grants with `SHOW GRANTS FOR 'yvsapi_api'@'localhost'`. Verify administrator login and an authenticated API request. Once both work, remove the obsolete runtime login with `DROP USER 'yvsapi_admin'@'localhost'` and resume traffic. The existing installation administrator remains the routine definer.
 
 ## Identifier changes
@@ -47,10 +49,11 @@ backups of the old database and configuration. Practice on a copy first.
 ```sql
 INSERT INTO newapi.services
     (service_id, service_name, recovery_email, password_salt, password_hash,
-     service_state, allowed_networks, current_token_hash, previous_token_hash,
+     service_state, allowed_networks, current_token_hash, previous_token_hash, previous_token_expires_at,
      encrypted_service_token, token_issued_at, generation, recovery_code_hash, recovery_expires_at)
 SELECT id, name, email, password_salt, password_hash, state, networks,
-       current_token_hash, previous_token_hash, encrypted_service_token,
+       current_token_hash, previous_token_hash,
+       IF(previous_token_hash IS NULL, NULL, token_issued_at + INTERVAL 10 SECOND), encrypted_service_token,
        token_issued_at, generation, recovery_code_hash, recovery_expires_at
 FROM oldapi.services;
 
@@ -59,8 +62,8 @@ INSERT INTO newapi.users
 SELECT service_id, id, password_salt, password_hash, password_set_at, last_session_cleanup_at
 FROM oldapi.users;
 
-INSERT INTO newapi.sessions (service_id, user_id, session_hash, last_activity_at)
-SELECT service_id, user_id, session_hash, last_activity_at FROM oldapi.sessions;
+INSERT INTO newapi.sessions (service_id, user_id, session_hash, last_activity_at, expires_at)
+SELECT service_id, user_id, session_hash, last_activity_at, last_activity_at + INTERVAL 15 DAY FROM oldapi.sessions;
 
 INSERT INTO newapi.attempts (attempt_bucket_hash, window_started_at, attempt_count)
 SELECT attempt_bucket_hash, window_started_at, attempt_count FROM oldapi.attempts;
@@ -76,7 +79,7 @@ LEFT JOIN newapi.administrators AS target ON source.login = target.administrator
 WHERE target.administrator_login IS NULL;
 ```
 
-3. Carry over the old private `key` value for sealed tokens. Keep the new
+3. Carry over the old private `key` value as `encryption_key` for sealed tokens. Keep the new
    runtime connection and grants. Preserve the original service AUTO_INCREMENT
    counter if it exceeds the new one. Compare all table counts, identifiers and
    credential records privately. Check authentication and session ownership

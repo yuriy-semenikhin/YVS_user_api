@@ -29,8 +29,8 @@ final class UserSessions
         ];
     }
 
-    /** Extend a matching live session. An empty result requires a fresh login. */
-    public function refresh_active_user_session(
+    /** Refresh the scoped live session, run due cleanup and return expiry and advice. A failed match raises 401. */
+    public function refresh_active_user_session_and_clean_up_expired_sessions_if_due(
         string $service_id,
         string $user_id,
         string $session_id

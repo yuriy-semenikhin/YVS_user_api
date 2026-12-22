@@ -34,3 +34,7 @@ is a later excerpt from the same incomplete conversation.
 is a subsequent user excerpt from that conversation.
 
 [Runtime database account](principles-reconciliation.md#runtime-database-account) continues the same partial record with the owner's corrections about installation credentials, one runtime account and KISS.
+
+[Policy and documentation review](policy-review.md) contains partial user
+excerpts on configurable timeouts, clear names, portable documentation,
+administrator access and grouping the fixes. The full review is omitted.

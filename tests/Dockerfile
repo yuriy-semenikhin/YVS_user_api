@@ -5,7 +5,7 @@ COPY --from=dependencies /usr/bin/composer /usr/local/bin/composer
 WORKDIR /app
 COPY composer.json composer.lock ./
 COPY bin/setup.php bin/
-COPY database/password_policy.sql database/session_policy.sql database/schema.sql database/*_procedures.sql database/
+COPY database/password_policy.sql database/session_policy.sql database/policy_settings.sql database/schema.sql database/*_procedures.sql database/
 COPY src/ src/
 COPY public/index.php public/
 COPY templates/page.php templates/

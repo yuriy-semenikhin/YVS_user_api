@@ -8,6 +8,7 @@ CREATE TABLE services (
     allowed_networks TEXT NOT NULL,
     current_token_hash BINARY(32),
     previous_token_hash BINARY(32),
+    previous_token_expires_at DATETIME(6),
     encrypted_service_token VARCHAR(192),
     token_issued_at DATETIME(6),
     generation BIGINT UNSIGNED NOT NULL DEFAULT 0,
@@ -38,7 +39,8 @@ CREATE TABLE sessions (
     user_id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     session_hash BINARY(32) PRIMARY KEY,
     last_activity_at DATETIME(6) NOT NULL,
-    INDEX (service_id,user_id,last_activity_at),
+    expires_at DATETIME(6) NOT NULL,
+    INDEX (service_id,user_id,expires_at),
     FOREIGN KEY (service_id,user_id) REFERENCES users(service_id,user_id)
 ) ENGINE=InnoDB$$
 

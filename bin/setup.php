@@ -7,7 +7,7 @@ function validate_installation_settings(array $settings, string $destination): v
     if (!preg_match('/^[a-z][a-z0-9]{1,21}$/D', $settings['connection'][3])
         || !preg_match('/^[a-zA-Z0-9.:-]+$/D', $settings['account_host'])
         || !preg_match('~^https://[a-zA-Z0-9.-]+(:[0-9]+)?$~D', $settings['origin'])
-        || !preg_match('/^[a-zA-Z0-9._-]{1,80}$/D', $settings['admin'])
+        || !preg_match('/^[a-zA-Z0-9._-]{1,80}$/D', $settings['administrator_login'])
         || file_exists($destination)) {
         throw new RuntimeException('Invalid settings or existing configuration');
     }
@@ -46,13 +46,16 @@ function installation_statements(string $filename): Generator
 }
 
 /** Install the procedures in one SQL file. Private procedures have no runtime grantee. */
-function install_procedure_group(mysqli $database, string $database_name, string $group, ?string $runtime_account): void
+function install_procedure_group(mysqli $database, string $database_name, string $group, ?string $runtime_account, bool $replace = false): void
 {
     foreach (installation_statements($group.'_procedures') as $statement) {
         if (!preg_match('/^CREATE PROCEDURE (procedure_[a-z_]+)\(/', $statement, $matches)) {
             throw new RuntimeException('Invalid procedure definition');
         }
         $procedure_name = $matches[1];
+        if ($replace) {
+            $database->query("DROP PROCEDURE IF EXISTS $procedure_name");
+        }
         $database->query($statement);
         if ($runtime_account !== null) {
             $database->query("GRANT EXECUTE ON PROCEDURE `$database_name`.$procedure_name TO $runtime_account");
@@ -77,13 +80,13 @@ function install(string $installation_file, string $destination): void
     }
     $settings = require $installation_file;
     validate_installation_settings($settings, $destination);
-    PasswordPolicy::validate_new_password($settings['admin_password']);
+    PasswordPolicy::validate_new_password($settings['administrator_password']);
     $database = connect_to_empty_database($settings['connection']);
     $database_name = $settings['connection'][3];
     $account_host = $settings['account_host'];
     $runtime_connection = create_runtime_account($database, $settings['connection'], $account_host);
     $runtime_account = "'{$runtime_connection[1]}'@'$account_host'";
-    foreach (installation_statements('schema') as $statement) {
+    foreach ([...installation_statements('schema'), ...installation_statements('policy_settings')] as $statement) {
         $database->query($statement);
     }
     // MySQL records the authenticated installation account as the routine definer.
@@ -95,12 +98,12 @@ function install(string $installation_file, string $destination): void
         install_procedure_group($database, $database_name, $group, $runtime_account);
     }
     $database->execute_query('CALL procedure_create_first_administrator(?, ?)', [
-        $settings['admin'], $settings['admin_password']
+        $settings['administrator_login'], $settings['administrator_password']
     ]);
     $database->query('DROP PROCEDURE procedure_create_first_administrator');
     save_runtime_configuration($destination, [
         'origin' => $settings['origin'],
-        'key' => RandomToken::generate(),
+        'encryption_key' => RandomToken::generate(),
         'connection' => $runtime_connection,
     ]);
     if (!unlink($installation_file)) {

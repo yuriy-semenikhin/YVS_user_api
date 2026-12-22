@@ -20,7 +20,7 @@ try {
     }
     $database = new DB_class($configuration['connection']);
     $limiter = new RequestRateLimiter(new RateLimitModel($database), $_SERVER['REMOTE_ADDR']);
-    $encryption_key = $configuration['key'];
+    $encryption_key = $configuration['encryption_key'];
     if ($is_api_request) {
         $authentication = new ServiceAuthentication(new ServiceAccessModel($database), $encryption_key);
         $users = new UserModel($database);
@@ -32,8 +32,8 @@ try {
             $sessions,
             $limiter
         );
-        $response = $router->dispatch($path);
-        JsonResponse::send($response, $authentication->new_token);
+        $response = $router->dispatch_api_request($path);
+        JsonResponse::send_json_response($response, $authentication->new_token);
     } else {
         $recovery_mailer = new RecoveryEmail($configuration['origin'], $testing ? $configuration['test_mailbox'] : null);
         $controller = new ServiceFormController(
@@ -49,7 +49,7 @@ try {
     http_response_code($known ? $exception->getCode() : 500);
     $status = $known ? $exception->getMessage() : 'server_error';
     if ($is_api_request) {
-        JsonResponse::send(['status'=>$status], $authentication?->new_token);
+        JsonResponse::send_json_response(['status'=>$status], $authentication?->new_token);
     } else {
         header('Content-Type: text/plain');
         echo $status;

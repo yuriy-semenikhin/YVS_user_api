@@ -1,6 +1,6 @@
 <?php
 $escape = static fn($value) => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-$csrf_input = '<input type="hidden" name="csrf" value="'.$escape($csrf_token).'">';
+$csrf_input = '<input type="hidden" name="csrf_token" value="'.$escape($csrf_token).'">';
 ?>
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

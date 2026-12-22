@@ -6,7 +6,7 @@ MySQL derives and verifies passwords inside [database routines](passwords.md).
 
 Store `password_set_at` when the password is created and reset it when replaced.
 This is the current password's age, not the age of the user account. Suggest a
-change after six months; do not enforce expiry, deny login, restrict access or
+change after the [configured interval](policy.md), initially six calendar months; do not enforce expiry, deny login, restrict access or
 revoke sessions merely because of password age.
 
 Existing delegated defaults: interpret six months as calendar months in UTC,

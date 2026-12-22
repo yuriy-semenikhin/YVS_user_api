@@ -38,3 +38,4 @@ Use descriptive snake_case names for methods and parameters. Each procedure has 
 | Stored procedure selection and argument order | [Models](../src/Models/) | Services request named operations without constructing SQL. |
 | Connection, parameter binding and result handling | Database helper | Every caller should use the same safe way to execute a call. |
 | Which records an operation can read or change, and under what conditions | Stored procedure and schema constraints | Enforce data integrity where the data is read or written, across all callers. |
+| Timing and request limits | [Policy settings](policy.md) | The DBA can adjust a value once while stored credential deadlines remain enforceable. |

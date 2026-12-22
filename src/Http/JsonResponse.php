@@ -3,7 +3,8 @@ declare(strict_types=1);
 
 final class JsonResponse
 {
-    public static function send(array|string $payload, ?string $new_token): void
+    /** Write JSON from a payload or prebuilt database response. Include any replacement token even on errors. */
+    public static function send_json_response(array|string $payload, ?string $new_token): void
     {
         header('Content-Type: application/json');
         if ($new_token !== null) {
