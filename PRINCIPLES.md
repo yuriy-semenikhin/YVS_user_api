@@ -30,6 +30,47 @@ Give each variable one meaning throughout its lifetime. Keep rendering separate
 from state changes. A method named `render` should only display prepared data.
 Make changes explicit in the request handler before rendering.
 
+### Small MVC components
+
+Apply single responsibility within each layer. Models handle data access.
+Services coordinate business decisions and operations. Controllers select
+the view and prepare the variables it needs, including inputs to rendering
+functions. A shared layout holds the common page structure. Give each
+distinct page its own body so one template need not branch on every route.
+
+**Objective.** A maintainer can change one form without touching unrelated
+pages, and change the shared layout once for all pages.
+
+### Reusable HTML generation
+
+Keep embedded code in HTML to displaying prepared values and calling small
+rendering functions. Let each function generate one kind of element, such
+as a list, dropdown or group of buttons. Keep iteration and markup for that
+element together. Escape each value for its output context.
+
+For example, the controller supplies a dropdown's field name, selected value
+and ordered value-label pairs. The renderer knows how to build the control.
+It never queries the database or decides which options a user may choose.
+
+**Objective.** The same dropdown can display countries or agencies without
+changes to its implementation. A reader can see the page structure without
+tracing business logic through the HTML.
+
+### Configurable data and rules
+
+Identify information maintainers will need to change independently of code.
+Keep it in one authoritative place that fits its structure. A configuration
+table can hold individual settings. A relationship table can record which
+existing actions are available in each state, with labels and display order.
+
+Use the same eligibility rules to list actions and to check the current
+state when a change is submitted. Check the caller's authority separately.
+A displayed option may be stale by the time the request arrives.
+
+**Objective.** A maintainer can make a routine change in one place without
+searching through application code or redeploying it. The interface and
+the operation continue to agree.
+
 ### One concept, one name
 
 Give each concept one descriptive, searchable name throughout the entire
@@ -122,6 +163,24 @@ requirements inside the project with relative links. A new maintainer must be
 able to resume work without private memory or access to earlier chats.
 Review changes for sensitive information before synchronizing through Git.
 
+### Consistency across projects and contributors
+
+Before introducing a pattern, read the project guidance and trace an
+existing example. Consult relevant decisions and prior projects when
+available. When a correction reveals a reusable lesson, identify the
+underlying rule and its objective. Follow the approval rules for adding
+principles. Keep project-specific choices in the project's design records.
+
+Write each general rule so a human or AI assistant can apply it without
+access to earlier conversations, another repository or a particular tool.
+During review, compare equivalent operations for consistent responsibilities,
+names, formatting, documentation and error handling. Explain any necessary
+departure and record the reason.
+
+**Objective.** Contributors can build on earlier work without repeated
+instruction. A change of contributor should leave the codebase consistent
+and mistakes easy to locate and correct in isolation.
+
 ### Readability and maintenance
 
 A maintainer should be able to follow a request from input to outcome, predict what it changes and locate the rule behind each decision. Clear names show what happens. Comments preserve the reasons and constraints a future maintainer might otherwise miss.
@@ -147,6 +206,21 @@ Explain its purpose, expected inputs and constraints, results, side effects
 and failure conditions. Explain why unusual steps are necessary. Include
 secondary writes such as cleanup, even when they leave the result unchanged.
 For each safeguard, explain what could go wrong if it were removed.
+
+### Readable stored procedures
+
+Give each procedure a descriptive verb and subject. Begin with a structured
+comment covering purpose, inputs and constraints, returned rows or output
+parameters, failure conditions and side effects. Specify what an empty
+result or zero affected rows means where relevant. Include secondary writes.
+
+Use consistent indentation and spacing. Put major SQL clauses on separate
+lines, align related columns and conditions, and separate logical operations
+with blank lines. Explain unusual safeguards beside the statements they
+protect, including why the order of operations matters.
+
+**Objective.** A reader can tell what a call requires, what it returns or
+changes, and how execution proceeds on success and failure.
 
 ### Security principles
 

@@ -158,3 +158,12 @@ PHP 8.4.28 lint passed for 41 files. Both Composer suites passed with
 96 integration checks on disposable MySQL 8.4.13. An upgrade rehearsal
 using the c05a3a3 schema retained live and expired session status and an
 expired previous token. All relative Markdown file links resolved.
+
+## Transferable engineering practices
+
+Added [general principles](PRINCIPLES.md#general-engineering-principles)
+and objectives for small MVC components, reusable HTML rendering, configurable
+rules, readable stored procedures and consistency across contributors.
+The [discussion](chats/policy-review.md#transferable-practices) explains why
+these standards must stand on their own. This guidance leaves the current
+templates, SQL and proposed service action mapping unchanged.

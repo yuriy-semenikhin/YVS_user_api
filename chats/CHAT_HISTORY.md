@@ -38,3 +38,7 @@ is a subsequent user excerpt from that conversation.
 [Policy and documentation review](policy-review.md) contains partial user
 excerpts on configurable timeouts, clear names, portable documentation,
 administrator access and grouping the fixes. The full review is omitted.
+
+[Transferable practices](policy-review.md#transferable-practices) continues
+the partial record with user excerpts on MVC, HTML generation and shared
+standards for human and AI contributors.
