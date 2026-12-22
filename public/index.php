@@ -18,7 +18,7 @@ try {
     if (!$testing && !in_array($_SERVER['HTTPS'] ?? '', ['on','1'], true)) {
         throw new Problem('https_required', 403);
     }
-    $database = new DB_class($configuration[$path === '/admin' ? 'admin' : 'api']);
+    $database = new DB_class($configuration['connection']);
     $limiter = new RequestRateLimiter(new RateLimitModel($database), $_SERVER['REMOTE_ADDR']);
     $encryption_key = $configuration['key'];
     if ($is_api_request) {

@@ -4,11 +4,19 @@ The CLI [installer](../bin/setup.php) reads [tables](../database/schema.sql) and
 
 MySQL 8.4 InnoDB handles ordinary statement locking. There are no explicit transactions or manual record locks. Conditional single-row updates handle rotation, approval and one-time recovery. Services hold sealed replacement material, token digests, network rules and recovery state. Users and sessions use service-scoped composite keys. Sessions hold SHA-256 digests of random secrets. The attempts table stores hashed throttle keys. Administrators have independent password hashes.
 
-For database name `yvsapi`, setup connects as the existing database administrator. MySQL uses that account as the definer for every function and procedure. Setup removes the file containing its credentials after saving the runtime configuration. The two web accounts, `yvsapi_api` and `yvsapi_admin`, receive individual procedure EXECUTE grants only. Both can record rate-limit attempts. Each account can otherwise execute only its own group of procedures. Installer privileges never belong in the web configuration.
+For database name `yvsapi`, setup connects as the existing database administrator. MySQL uses that account as the definer for every function and procedure. Setup removes the file containing its credentials after saving the runtime configuration. All PHP routes connect as `yvsapi_api`. Its only privileges are individual `EXECUTE` grants on procedures called by the PHP models. The administrator signs in to the application with a login stored in the `administrators` table.
 
 Earlier installations may still use the locked `yvsapi_owner` account. Check routine definers before retiring that account. Moving an existing installation requires recreating its routines under the database administrator and restoring the per-procedure grants before retiring the old definer.
 
 Setup also installs [private procedures](../database/private_procedures.sql) and [session policy functions](../database/session_policy.sql). Read [password prerequisites](passwords.md) first.
+
+## Upgrading from two runtime logins
+
+For an installation with the current schema and separate `api` and `admin` entries in `config/local.php`, reuse the existing `_api` login and password. Substitute your database name and MySQL account host in the examples.
+
+1. Pause requests and back up the private configuration. As the database administrator, run `SHOW GRANTS FOR 'yvsapi_admin'@'localhost'`. For each individual `GRANT EXECUTE ON PROCEDURE` in the application schema, repeat the grant with `TO 'yvsapi_api'@'localhost'`. The shared rate-limit grant is safe to repeat.
+2. Deploy the new PHP with a private `config/local.php` in which the existing `api` connection array is named `connection`. Remove the `admin` entry. Preserve the existing `key`, `origin` and file permissions.
+3. Check the per-procedure grants with `SHOW GRANTS FOR 'yvsapi_api'@'localhost'`. Verify administrator login and an authenticated API request. Once both work, remove the obsolete runtime login with `DROP USER 'yvsapi_admin'@'localhost'` and resume traffic. The existing installation administrator remains the routine definer.
 
 ## Identifier changes
 
@@ -28,13 +36,13 @@ draft. Plan a maintenance window, pause writes and take verified private
 backups of the old database and configuration. Practice on a copy first.
 
 1. Install the new version into a **different, empty database** with its own
-   accounts and configuration. Keep it offline. Choose an existing administrator
+   runtime account and configuration. Keep it offline. Choose an existing administrator
    login for bootstrap. Check that the source has that login and that the new
    database contains only the bootstrap account.
 2. As the database administrator, substitute the two schema names below.
    Stop on any error. The update replaces the bootstrap password record
    with the matching original. The remaining insert copies other administrators.
-   Never give runtime accounts cross-database grants.
+   Keep each runtime grant within its application database.
 
 ```sql
 INSERT INTO newapi.services
@@ -69,7 +77,7 @@ WHERE target.administrator_login IS NULL;
 ```
 
 3. Carry over the old private `key` value for sealed tokens. Keep the new
-   runtime connections and grants. Preserve the original service AUTO_INCREMENT
+   runtime connection and grants. Preserve the original service AUTO_INCREMENT
    counter if it exceeds the new one. Compare all table counts, identifiers and
    credential records privately. Check authentication and session ownership
    before switching traffic. Reload browser forms and sign back into admin.

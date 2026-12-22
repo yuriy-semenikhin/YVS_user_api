@@ -1,5 +1,11 @@
 # Project log
 
+## One runtime MySQL account
+
+The owner confirmed that every PHP route must use one MySQL login. The route-specific logins described below added a second credential to configure and rotate. Setup now grants one account per-procedure `EXECUTE`. PHP checks the administrator session before allowing service management. See the [owner's correction](chats/principles-reconciliation.md#runtime-database-account) and the [upgrade for existing installations](docs/database.md#upgrading-from-two-runtime-logins).
+
+On disposable MySQL 8.4.13, both a fresh installation and an upgrade from `a9a32c8` passed the HTTP integration suite using one runtime login. MySQL denied direct table access and exposed exactly the 21 procedures used by the models.
+
 ## Database administrator and runtime permissions
 
 The [installer](bin/setup.php) uses the existing database administrator as the routine definer. After setup the application retains only API and web administration connections with per-procedure EXECUTE grants. This supersedes the earlier locked-owner design. The [database guide](docs/database.md) covers existing installations.

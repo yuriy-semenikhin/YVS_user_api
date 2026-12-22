@@ -13,7 +13,7 @@ implementation gaps separately from confirmed requirements. Work on `main`.
 
 Explain the intended behavior, why it is needed and where the rule belongs. Trace an existing example before changing a shared interface. Preserve unrelated work. For a database change, identify the caller, inputs, authorized rows, results, side effects and required grants. Write comments explaining unusual constraints beside the code.
 
-For each stored procedure, check the exact `procedure_verb_subject` name and which roles have `EXECUTE`. Verify that the application handles a denied call safely.
+For each stored procedure, check the exact `procedure_verb_subject` name and whether the runtime account needs `EXECUTE`. Verify that the application handles a denied call safely.
 
 Reuse an existing procedure when its purpose and permissions match. Otherwise
 define a narrowly named operation. Never accept raw SQL or procedure names from
@@ -33,8 +33,7 @@ Compare equivalent workflows using the same criteria. Read both complete impleme
 Finish the requested rewrite before testing. Follow the [project checks](PRINCIPLES.md#testing-and-verification). Report actual results and remaining uncertainty.
 
 Exercise the intended operation, invalid input and denied access. For permission
-changes, verify that runtime accounts cannot read tables directly or call
-unrelated procedures.
+changes, verify that the runtime account can execute only model procedures and is denied direct table access.
 
 Create missing maps and update responsibilities, interfaces, dependencies
 and paths when they change. Verify relative links. Append available messages

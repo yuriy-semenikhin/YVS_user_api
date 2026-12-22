@@ -16,7 +16,7 @@ function expect(bool $condition_met,string $label): void {
     echo "PASS $label\n";
 }
 
-/** Match the installed procedures to PHP, including operations without parameters. */
+/** Match the procedures visible to the runtime account to the public model operations. */
 function verify_model_signatures(mysqli $database, array $application_classes): void
 {
     $signatures = [];
@@ -53,8 +53,10 @@ function verify_model_signatures(mysqli $database, array $application_classes): 
             );
             expect(($signatures[$procedure_name] ?? null) === $expected_parameters,
                 "$class_name matches $procedure_name");
+            unset($signatures[$procedure_name]);
         }
     }
+    expect($signatures === [], 'runtime account can execute exactly the model procedures');
 }
 
 /** Send JSON for a service or submit the browser form using its current session. */
@@ -109,6 +111,8 @@ function extract_issued_token(string $html): string {
 }
 
 $test_database_name = 'yvstest'.bin2hex(random_bytes(5));
+$runtime_username = $test_database_name.'_api';
+$runtime_account = "'$runtime_username'@'localhost'";
 $test_directory = sys_get_temp_dir().'/'.$test_database_name;
 $connection = ['localhost',getenv('YVS_TEST_USER') ?: 'root',getenv('YVS_TEST_PASSWORD') ?: '', '',3306,$socket];
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
@@ -145,7 +149,6 @@ try {
     )->fetch_all(MYSQLI_NUM);
     $database_administrator = $fixture_database->query('SELECT CURRENT_USER()')->fetch_row()[0];
     expect($routine_definers === [[$database_administrator, 'DEFINER']], 'routines use existing database administrator');
-    verify_model_signatures($fixture_database, $application_classes);
     $salt = random_bytes(32);
     foreach (["short\0password ", random_bytes(80)] as $sample) {
         $derived = $fixture_database->execute_query(
@@ -155,9 +158,12 @@ try {
         expect(hash_equals($expected, $derived), 'database PBKDF2 interoperability');
     }
     $configuration=require $test_configuration_file;
-    expect(array_keys($configuration) === ['origin', 'key', 'admin', 'api']
-        && $configuration['admin'][1] === $test_database_name.'_admin'
-        && $configuration['api'][1] === $test_database_name.'_api', 'runtime configuration contains only web accounts');
+    expect(array_keys($configuration) === ['origin', 'key', 'connection']
+        && $configuration['connection'][1] === $runtime_username, 'one runtime connection in configuration');
+    $installed_accounts = $fixture_database->execute_query(
+        'SELECT User, Host FROM mysql.user WHERE User LIKE ?', [$test_database_name.'%']
+    )->fetch_all(MYSQLI_NUM);
+    expect($installed_accounts === [[$runtime_username, 'localhost']], 'setup created one MySQL account');
     $configuration['test_mailbox']="$test_directory/mail";
     file_put_contents($test_configuration_file,"<?php return ".var_export($configuration,true).";");
     try {
@@ -171,34 +177,22 @@ try {
     unlink($installation_file);
 
     // SHOW GRANTS also lists USAGE, MySQL's entry for an account with no global privileges.
-    foreach (['api', 'admin'] as $role) {
-        $runtime_database = new mysqli(...$configuration[$role]);
-        foreach ($runtime_database->query('SHOW GRANTS')->fetch_all(MYSQLI_NUM) as [$grant]) {
-            $allowed = str_starts_with($grant, 'GRANT USAGE ON *.* TO ')
-                || str_starts_with($grant, "GRANT EXECUTE ON PROCEDURE `$test_database_name`.");
-            expect($allowed && !str_contains($grant, 'WITH GRANT OPTION'), "$role has only per-procedure execution rights");
-        }
-        $runtime_database->close();
+    $runtime_database = new mysqli(...$configuration['connection']);
+    foreach ($runtime_database->query('SHOW GRANTS')->fetch_all(MYSQLI_NUM) as [$grant]) {
+        $allowed = str_starts_with($grant, 'GRANT USAGE ON *.* TO ')
+            || str_starts_with($grant, "GRANT EXECUTE ON PROCEDURE `$test_database_name`.");
+        expect($allowed && !str_contains($grant, 'WITH GRANT OPTION'), 'runtime privileges limited to per-procedure EXECUTE');
     }
+    verify_model_signatures($runtime_database, $application_classes);
 
-    // Verify role isolation before starting HTTP requests.
-    $api_connection=new mysqli(...$configuration['api']);
-    foreach (['CALL procedure_derive_new_password(NULL,@salt,@digest)', 'SELECT * FROM users','CALL procedure_list_service_requests_and_accounts()','UPDATE services SET service_state=service_state'] as $forbidden_sql) {
+    foreach (['CALL procedure_derive_new_password(NULL,@salt,@digest)', 'SELECT * FROM users', 'UPDATE services SET service_state=service_state'] as $forbidden_sql) {
         try {
-            $api_connection->query($forbidden_sql);
+            $runtime_database->query($forbidden_sql);
             throw new LogicException('Excess privileges');
         } catch (mysqli_sql_exception $exception) {
             expect(in_array($exception->getCode(),[1142,1370],true),"denied $forbidden_sql");
         }
     }
-    $admin_connection=new mysqli(...$configuration['admin']);
-    try {
-        $admin_connection->query('CALL procedure_count_active_user_sessions(1, NULL)');
-        throw new LogicException('Admin unexpectedly accessed API routine');
-    } catch (mysqli_sql_exception $exception) {
-        expect($exception->getCode()===1370,'admin cannot call session procedures');
-    }
-
     // Start the test application on loopback with an isolated browser session.
     $probe=stream_socket_server('tcp://127.0.0.1:0');
     $address=stream_socket_get_name($probe,false);
@@ -234,6 +228,9 @@ try {
     expect((int)$distinct_salts === 2, 'equal passwords have independent salts');
     $registration_request=['password'=>$password];
     send_api_request('users',401,$registration_request,[1,RandomToken::generate()]);
+    send_http_request('/admin', 401, ['action'=>'approve', 'service_id'=>1]);
+    $service_state = $fixture_database->query('SELECT service_state FROM services WHERE service_id=1')->fetch_row()[0];
+    expect($service_state === 'pending', 'approval requires an authenticated administrator');
     send_http_request('/admin',401,['administrator_login'=>'tester','password'=>'bad']);
     $html=send_http_request('/admin',200,['administrator_login'=>'tester','password'=>$password]);
     expect(str_contains($html,'First') && str_contains($html,'Second'),'pending requests and admin login');
@@ -253,19 +250,18 @@ try {
 
     // Verify that the API hides database permission failures.
     $access_routine = "`$test_database_name`.procedure_get_service_token_access";
-    $api_account = "'{$test_database_name}_api'@'localhost'";
-    $fixture_database->query("REVOKE EXECUTE ON PROCEDURE $access_routine FROM $api_account");
+    $fixture_database->query("REVOKE EXECUTE ON PROCEDURE $access_routine FROM $runtime_account");
     $denied = send_api_request('users', 500, $registration_request, $service_credentials);
     expect($denied === ['status' => 'server_error'], 'denied procedure exposes no database details');
-    $fixture_database->query("GRANT EXECUTE ON PROCEDURE $access_routine TO $api_account");
+    $fixture_database->query("GRANT EXECUTE ON PROCEDURE $access_routine TO $runtime_account");
 
     // User login, service isolation, expiry and cleanup
     $user_id=send_api_request('users',201,$registration_request,$service_credentials)['user_id'];
-    $verified_user = $api_connection->execute_query(
+    $verified_user = $runtime_database->execute_query(
         'CALL procedure_verify_user_password(?, ?, ?)', [1, $user_id, $password]
     )->fetch_assoc();
     expect(array_keys($verified_user) === ['password_change_suggested'], 'login returns no hash or salt');
-    $api_connection->close();
+    $runtime_database->close();
     $user_fields=['user_id'=>$user_id];
     $login_request=$user_fields+$registration_request;
     send_api_request('sessions',401,$login_request,$other_service_credentials);
@@ -354,7 +350,5 @@ try {
         rmdir($test_directory);
     }
     $fixture_database->query("DROP DATABASE $test_database_name");
-    foreach (['admin','api'] as $role) {
-        $fixture_database->query("DROP USER IF EXISTS '{$test_database_name}_{$role}'@'localhost'");
-    }
+    $fixture_database->query("DROP USER IF EXISTS $runtime_account");
 }

@@ -25,10 +25,11 @@ function connect_to_empty_database(array $connection): mysqli
     return $database;
 }
 
-function create_runtime_account(mysqli $database, array $connection, string $account_host, string $role): array
+/** Create the application's only MySQL login and return its connection settings. */
+function create_runtime_account(mysqli $database, array $connection, string $account_host): array
 {
     [$host, , , $database_name, $port, $socket] = $connection;
-    $username = $database_name.'_'.$role;
+    $username = $database_name.'_api';
     $password = RandomToken::generate().'Az9!';
     $database->query("CREATE USER '$username'@'$account_host' IDENTIFIED BY '$password'");
     return [$host, $username, $password, $database_name, $port, $socket];
@@ -44,7 +45,8 @@ function installation_statements(string $filename): Generator
     }
 }
 
-function install_procedure_group(mysqli $database, string $database_name, string $group, array $accounts): void
+/** Install the procedures in one SQL file. Private procedures have no runtime grantee. */
+function install_procedure_group(mysqli $database, string $database_name, string $group, ?string $runtime_account): void
 {
     foreach (installation_statements($group.'_procedures') as $statement) {
         if (!preg_match('/^CREATE PROCEDURE (procedure_[a-z_]+)\(/', $statement, $matches)) {
@@ -52,8 +54,8 @@ function install_procedure_group(mysqli $database, string $database_name, string
         }
         $procedure_name = $matches[1];
         $database->query($statement);
-        foreach ($accounts as $account) {
-            $database->query("GRANT EXECUTE ON PROCEDURE `$database_name`.$procedure_name TO $account");
+        if ($runtime_account !== null) {
+            $database->query("GRANT EXECUTE ON PROCEDURE `$database_name`.$procedure_name TO $runtime_account");
         }
     }
 }
@@ -79,11 +81,8 @@ function install(string $installation_file, string $destination): void
     $database = connect_to_empty_database($settings['connection']);
     $database_name = $settings['connection'][3];
     $account_host = $settings['account_host'];
-    $configuration = ['origin'=>$settings['origin'], 'key'=>RandomToken::generate()];
-    foreach (['admin','api'] as $role) {
-        $configuration[$role] = create_runtime_account($database, $settings['connection'], $account_host, $role);
-        $accounts[$role] = "'{$database_name}_{$role}'@'$account_host'";
-    }
+    $runtime_connection = create_runtime_account($database, $settings['connection'], $account_host);
+    $runtime_account = "'{$runtime_connection[1]}'@'$account_host'";
     foreach (installation_statements('schema') as $statement) {
         $database->query($statement);
     }
@@ -91,16 +90,19 @@ function install(string $installation_file, string $destination): void
     foreach ([...installation_statements("password_policy"), ...installation_statements("session_policy")] as $function) {
         $database->query($function);
     }
-    // The web accounts receive grants only on their assigned procedures.
-    install_procedure_group($database, $database_name, 'private', []);
-    install_procedure_group($database, $database_name, 'admin', [$accounts['admin']]);
-    install_procedure_group($database, $database_name, 'api', [$accounts['api']]);
-    install_procedure_group($database, $database_name, 'shared', $accounts);
+    install_procedure_group($database, $database_name, 'private', null);
+    foreach (['admin', 'api', 'shared'] as $group) {
+        install_procedure_group($database, $database_name, $group, $runtime_account);
+    }
     $database->execute_query('CALL procedure_create_first_administrator(?, ?)', [
         $settings['admin'], $settings['admin_password']
     ]);
     $database->query('DROP PROCEDURE procedure_create_first_administrator');
-    save_runtime_configuration($destination, $configuration);
+    save_runtime_configuration($destination, [
+        'origin' => $settings['origin'],
+        'key' => RandomToken::generate(),
+        'connection' => $runtime_connection,
+    ]);
     if (!unlink($installation_file)) {
         throw new RuntimeException('Runtime configuration saved. Remove config/install.php before serving requests.');
     }

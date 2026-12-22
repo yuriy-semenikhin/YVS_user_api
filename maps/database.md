@@ -1,10 +1,10 @@
 # Database calls
 
 [bin/setup.php](../bin/setup.php) validates settings, checks for an empty
-database, creates the API and web administration runtime accounts, then loads
+database, creates one runtime MySQL account for all PHP routes, then loads
 [schema.sql](../database/schema.sql), [password functions](../database/password_policy.sql)
 and [session functions](../database/session_policy.sql).
-`install_procedure_group` grants execution by file. Setup calls
+`install_procedure_group` grants that account execution on each API, admin and shared procedure. Setup calls
 [procedure_create_first_administrator](../database/private_procedures.sql),
 drops that bootstrap procedure, saves the private runtime configuration and removes the installation credentials file.
 A failure can leave partial setup. See [installation](../README.md).
@@ -22,14 +22,14 @@ as exceptions and return a generic error.
   [users](authentication.md) and [sessions](sessions.md).
 - [Admin procedures](../database/admin_procedures.sql) handle [administration](operations.md#administration).
 - [Private procedures](../database/private_procedures.sql) derive new password
-  records for setup and registration. Runtime accounts cannot call these directly.
+  records for setup and registration. The runtime account has no direct grant on them.
 
 ## Attempts
 
 [RequestRateLimiter::enforce_attempt_limit](../src/Security/RequestRateLimiter.php)
 → [RateLimitModel::record_rate_limit_attempt](../src/Models/RateLimitModel.php)
 → [procedure_record_rate_limit_attempt](../database/shared_procedures.sql).
-Both roles can record a scoped client attempt. The procedure removes stale
+Browser forms and API requests use the same procedure to record a scoped client attempt. The procedure removes stale
 buckets and increments or resets the current bucket. A denied attempt returns 429.
 
 [Schema and grants](../docs/database.md) · [Verification](../tests/README.md)

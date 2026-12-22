@@ -2,7 +2,7 @@
 
 See the [source directory guide](../src/README.md). [Controllers](../src/Controllers/) dispatch requests to [services](../src/Services/). [Models](../src/Models/) own procedure names and argument order.
 
-The [front controller](../public/index.php) selects credentials and connects the handlers.
+The [front controller](../public/index.php) opens the configured runtime connection and passes it to the models for each request.
 [DB_class](../src/Database/DB_class.php) prepares and executes stored procedure calls. A single-row reader wraps that same call.
 
 For the ordered calls, failure paths and writes, start with the [API map](../maps/api.md)
@@ -25,7 +25,7 @@ with installed procedure parameters in order.
 | Change service state or access | [ServiceAdministration](../src/Services/ServiceAdministration.php) | Admin |
 | Limit requests | [RequestRateLimiter](../src/Security/RequestRateLimiter.php) | [Shared procedures](../database/shared_procedures.sql) |
 
-Use descriptive snake_case names for methods and parameters. Each procedure has one operation, named with procedure_ and a verb. The installer grants access by SQL file. Keep administrative operations in the admin file.
+Use descriptive snake_case names for methods and parameters. Each procedure has one operation, named with procedure_ and a verb. The installer grants the single runtime account execution on the model procedures. Keep administrative operations in the admin file.
 
 [FormSession](../src/Security/FormSession.php) owns form cookies and CSRF validation. [ServiceFormController](../src/Controllers/ServiceFormController.php) handles submissions and redirects. [ServicePage](../src/Http/ServicePage.php) renders prepared values. [Password verification](passwords.md) stays inside MySQL.
 

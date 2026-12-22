@@ -19,11 +19,11 @@ See the [request flow](architecture.md) for controller, service and model respon
 
 ## Runtime database access
 
-All runtime SQL goes through named stored procedures. Use `DB_class::call_stored_procedure` with a fixed procedure name and bound values. Keep API, administrator and shared routines in separate groups so setup can grant each account only the calls it needs.
+All runtime SQL goes through named stored procedures. Use `DB_class::call_stored_procedure` with a fixed procedure name and bound values. Every route uses the same MySQL account and the same `connection` entry in `config/local.php`.
 
 ### Why use stored procedures
 
-**Limit access.** Grant each runtime account `EXECUTE` only on the procedures it needs. The existing database administrator defines the routines during installation. Its credentials are removed from the application after setup. A compromised connection can still call granted routines, so each routine must restrict the rows, state changes and fields it exposes. The application must authenticate the caller before invoking it.
+**Limit access.** Grant the runtime account `EXECUTE` on each procedure called by a PHP model. The existing database administrator defines the routines during installation. Its credentials are removed from the application after setup. A compromised connection can still call granted routines, so each routine must restrict the rows, state changes and fields it exposes. The application must authenticate the caller before invoking it.
 
 **Keep a rule in one place.** PHP and future clients can call the same database operation. A change to its internal query should leave callers alone when its inputs and results stay the same.
 
@@ -35,7 +35,7 @@ Choose the procedure in code. Validate input, authorize the caller and pass type
 
 ## Installation and concurrency
 
-- **All runtime database access goes through stored procedures.** Use object-oriented PHP with MySQLi and `DB_class`. The API and administrator accounts have separate routine grants. Composer setup uses separate privileges to install the schema, create accounts and bootstrap the first administrator. Keep installation credentials out of runtime configuration.
+- **All runtime database access goes through stored procedures.** Use object-oriented PHP with MySQLi and `DB_class`. Setup uses the existing MySQL administrator to install the schema, create the runtime account and bootstrap the first application administrator. Keep installation credentials out of runtime configuration.
 - **Concurrency is a separate decision.** Use conditional writes for the current operations. For example, rotate a token only if the expected generation still matches. Let MySQL handle ordinary statement locking. Avoid explicit transactions and manual locks for these flows. Revisit this decision if a future workflow requires several writes to succeed or fail together.
 
 ## Credentials and service lifecycle

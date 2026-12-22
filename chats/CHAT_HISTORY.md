@@ -32,3 +32,5 @@ is a later excerpt from the same incomplete conversation.
 
 [Applying the principles across the project](principles-reconciliation.md#implementation-follow-up)
 is a subsequent user excerpt from that conversation.
+
+[Runtime database account](principles-reconciliation.md#runtime-database-account) continues the same partial record with the owner's corrections about installation credentials, one runtime account and KISS.

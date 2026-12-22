@@ -1,7 +1,7 @@
 # HTTP requests
 
 1. [public/index.php](../public/index.php) loads [bootstrap.php](../src/bootstrap.php),
-   checks installation and HTTPS, selects the runtime account and wires dependencies.
+   checks installation and HTTPS, then opens the configured database connection for any route.
    Setup in progress returns 503. Insecure production requests return 403.
 2. [ApiRouter::dispatch](../src/Controllers/ApiRouter.php) checks the path and method
    (404 or 405), then runs [service authentication and rotation](services.md#api-access).

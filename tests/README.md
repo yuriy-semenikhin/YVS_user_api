@@ -2,7 +2,7 @@
 
 Follow [the setup guide](../README.md) from the project root.
 The unit suite checks class filenames and database boundaries. The integration
-suite matches model signatures to installed SQL, submits the browser fields,
+suite verifies that setup creates one MySQL account, that its grants match the model procedures, and that service approval requires an administrator session. It submits the browser fields,
 checks malformed session IDs and temporarily revokes a routine grant to verify
 a generic HTTP failure. The child PHP server receives only PHP configuration
 and library path settings from its parent.

@@ -6,9 +6,7 @@ See [PHP classes and procedure groups](docs/architecture.md) for the responsibil
 
 Service-scoped registration, password login and sliding sessions. PHP 8.6.1 and MySQL Community 8.4.13 were used for verification. Composer installs [password routines](docs/passwords.md) on stock MySQL 8.4. No server extensions are required. This is a fresh installation, with no upgrade from the historical draft schema.
 
-**Existing installations** need the new schema, procedures, PHP and form
-templates together. Review the [data transfer guide](docs/database.md#moving-data-from-the-previous-five-table-schema)
-before upgrading. The JSON endpoints and payloads are unchanged.
+If you use the current schema and your configuration has separate `api` and `admin` database connections, follow the [single-account upgrade](docs/database.md#upgrading-from-two-runtime-logins). For the older five-table schema, use the [data transfer guide](docs/database.md#moving-data-from-the-previous-five-table-schema).
 
 ## Run tests first
 
@@ -44,7 +42,7 @@ composer test
 YVS_TEST_SOCKET=/var/run/mysqld/mysqld.sock YVS_TEST_USER=root composer test-integration
 ```
 
-Set YVS_TEST_PASSWORD through your secret manager if needed. The integration suite needs permission to create and drop a random database and two temporary runtime accounts. It uses a loopback PHP test server, a temporary mailbox and a private copy of the source. Never point it at production. See [test details](tests/README.md).
+Set YVS_TEST_PASSWORD through your secret manager if needed. The integration suite needs permission to create and drop a random database and one temporary runtime account, and to read account names and hosts from `mysql.user`. It uses a loopback PHP test server, a temporary mailbox and a private copy of the source. Never point it at production. See [test details](tests/README.md).
 
 ## Install on your server
 
@@ -55,12 +53,12 @@ Set YVS_TEST_PASSWORD through your secret manager if needed. The integration sui
    umask 077
    cp -n config/install.example.php config/install.php
    ```
-3. Edit `config/install.php` privately. Enter database setup credentials, database name (2–22 lowercase letters or digits, starting with a letter), socket path if needed, canonical HTTPS origin without a trailing slash, admin login and a unique password of at least 12 bytes. Use an existing MySQL administrator that can create accounts, tables and routines, bootstrap the administrator login and grant execution on individual procedures. MySQL records this account as the definer, so keep it available after setup. See [database setup](docs/database.md).
-4. Run `composer setup` or its direct equivalent `php bin/setup.php` once. The installer creates the API and web administration database accounts, grants each EXECUTE on its assigned procedures and creates the first application administrator. It writes generated application secrets to `config/local.php` with private permissions. Setup removes `config/install.php` after saving the runtime configuration. Protect and back up `config/local.php`. If removal fails after setup, remove the installation file manually before serving requests. The web application refuses to start while that file exists. Make only local.php readable by the PHP worker using appropriate owner or group permissions. Keep the application tree read-only for that worker.
+3. Edit `config/install.php` privately. Enter database setup credentials, database name (2–22 lowercase letters or digits, starting with a letter), socket path if needed, canonical HTTPS origin without a trailing slash, admin login and a unique password of at least 12 bytes. Use an existing MySQL administrator that can create the runtime account, tables and routines, bootstrap the administrator login and grant execution on individual procedures. MySQL records this account as the definer, so keep it available after setup. See [database setup](docs/database.md).
+4. Run `composer setup` or its direct equivalent `php bin/setup.php` once. The installer creates one MySQL account named `<database_name>_api`. Every PHP route uses this account. Its only privileges are `EXECUTE` grants on individual application procedures. Setup also creates the first application administrator for signing in to `/admin`. It writes generated application secrets to `config/local.php` with private permissions. Setup removes `config/install.php` after saving the runtime configuration. Protect and back up `config/local.php`. If removal fails after setup, remove the installation file manually before serving requests. The web application refuses to start while that file exists. Make only local.php readable by the PHP worker using appropriate owner or group permissions. Keep the application tree read-only for that worker.
 5. Serve **only public/** at the HTTPS origin. Forward every route to index.php, preserve Authorization and set HTTPS=on from the trusted TLS endpoint. Apache rewrite rules are included. Configure trusted proxy IP handling at the server if applicable. Set production PHP display_errors off, zend.exception_ignore_args on and protect logs. Do not log bodies, cookies or authorization headers.
 6. Visit / to request access, then /admin to approve. Verify the contact with the company before approval. Save the ID and one-time token display securely in the calling backend. Test delivery at /recover with a controlled mailbox before going live.
 
-Installation is intentionally one-shot. MySQL DDL is not atomic. After an interrupted setup, inspect the dedicated schema and generated accounts with the DBA before retrying. Never drop an existing service database or overwrite its key to retry.
+Installation is intentionally one-shot. MySQL DDL is not atomic. After an interrupted setup, inspect the dedicated schema and generated account with the DBA before retrying. Never drop an existing service database or overwrite its key to retry.
 
 ## Developer references
 
