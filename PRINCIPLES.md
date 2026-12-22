@@ -45,6 +45,11 @@ Name operations with a verb and a specific subject. Include units when they
 clarify a value. Give each rule one authoritative implementation and reuse it.
 Check permissions independently at every trust boundary.
 
+**Objective.** A reader should be able to tell what a variable represents
+and what an operation does from the code that uses it. Use as many words
+as clarity requires. Identify the object, the value or action, and any
+side effect that matters to the caller. Set no word limit.
+
 ### File organization and traceability
 
 **KISS applies to files and directories.** Give each file one clear purpose.
@@ -134,6 +139,15 @@ failure mode or reason someone might otherwise remove a safeguard. If a
 comment just repeats the code, improve the name instead. Keep credentials
 and personal information out of examples.
 
+**Objective.** A maintainer should be able to use or change an operation
+and predict its consequences without reverse-engineering the implementation.
+
+Document each function, method and stored procedure beside its definition.
+Explain its purpose, expected inputs and constraints, results, side effects
+and failure conditions. Explain why unusual steps are necessary. Include
+secondary writes such as cleanup, even when they leave the result unchanged.
+For each safeguard, explain what could go wrong if it were removed.
+
 ### Security principles
 
 Keep deployment credentials outside Git. Never trust a submitted identifier as proof of ownership. Check permissions on the server even when the interface hides an action. Escape output for its HTML context and keep passwords, tokens and personal data out of logs, fixtures and session notes.
@@ -173,6 +187,29 @@ including case, followed by `.php`. For example, `SessionModel` lives in
 Keep each responsibility in its existing home. Add a class only when it
 has a distinct job. See the [source directory guide](src/README.md) and
 [request flow](docs/architecture.md).
+
+### Operational settings
+
+Identify values likely to change during operation, including session
+timeouts, token lifetimes and request limits. Give each one a single
+authoritative setting in `policy_settings` with explicit units. Use named
+procedures for runtime access. Reject missing or invalid settings and
+preserve expiry decisions already made.
+
+**Objective.** A database administrator can change a policy once without
+editing PHP or redeploying stored procedures. Enforcement and user-facing
+messages must agree, and expired credentials must stay expired.
+
+### Administration as the first customer
+
+Treat the administrator as the service’s first customer. Apply the same
+service boundaries and stored procedure rules to administration. Use the
+shared EXECUTE-only MySQL runtime account. Check administrator authorization
+before invoking privileged operations.
+
+**Objective.** Administration should exercise the same interfaces and
+safeguards other customers depend on while keeping privileged actions
+restricted to authorized administrators.
 
 ### Service isolation
 
