@@ -42,3 +42,5 @@ administrator access and grouping the fixes. The full review is omitted.
 [Transferable practices](policy-review.md#transferable-practices) continues
 the partial record with user excerpts on MVC, HTML generation and shared
 standards for human and AI contributors.
+
+[User API workflow](user-api-workflow.md) records two user excerpts on branches and testing. Earlier discussion and replies are omitted.

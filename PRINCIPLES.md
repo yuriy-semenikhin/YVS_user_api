@@ -243,7 +243,7 @@ and [documentation map](maps/documentation.md) to locate the [saved task](techni
 Apply later explicit corrections to the saved task. Preserve earlier decisions
 when a later summary simply omits them. Record unresolved conflicts.
 
-Use `main` for this repository. Check the published branch before updating
+Create a new Git branch from current `main` for each chat. When publishing to GitHub, merge the chat branch into `main` and push `main`. Check the published branch before updating
 guidance and verify the resulting commit on GitHub.
 
 ### PHP file structure and responsibilities
@@ -311,6 +311,8 @@ would invalidate the first response. Keep the duration in the implementation
 and the [service design](docs/services.md).
 
 ### Testing and verification
+
+Use the existing User API testing environment. If it is unavailable, report the access issue and leave the test setup unchanged.
 
 Run `php -l` on changed PHP files when available and lint the broader affected tree after larger edits. In an implementation checkout, run `composer test` and `composer test-integration` against a disposable MySQL instance. Check cross-service denial, expiry, rotation overlap, recovery replay and denied direct SQL. A documentation-only checkout cannot run these suites. Report any checks that could not run and why.
 

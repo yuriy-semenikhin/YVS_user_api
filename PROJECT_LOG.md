@@ -167,3 +167,7 @@ rules, readable stored procedures and consistency across contributors.
 The [discussion](chats/policy-review.md#transferable-practices) explains why
 these standards must stand on their own. This guidance leaves the current
 templates, SQL and proposed service action mapping unchanged.
+
+## Chat branches and testing
+
+[Workflow changes](chats/user-api-workflow.md) isolate each chat on its own branch, retain `main` for publication and reuse the existing testing environment.

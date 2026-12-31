@@ -7,7 +7,9 @@ Read [PRINCIPLES.md](PRINCIPLES.md) and check Git status before editing. Compare
 Follow the [map and record rules](PRINCIPLES.md#project-maps). Start at the
 root map and load only relevant component maps. Consult indexed conversations
 when prior decisions matter. Identify proposals, unresolved questions and
-implementation gaps separately from confirmed requirements. Work on `main`.
+implementation gaps separately from confirmed requirements.
+
+Create a new Git branch from current `main` for each chat. When publishing to GitHub, merge the chat branch into `main` and push `main`.
 
 ## Make the change
 
@@ -29,6 +31,8 @@ Check names and comments against actual behavior. Identify where each rule lives
 Compare equivalent workflows using the same criteria. Read both complete implementations before making a project-wide comparison. If coverage is partial, name what you reviewed and limit conclusions to that scope.
 
 ## Verify and synchronize
+
+Use the existing User API testing environment. If it is unavailable, report the access issue and leave the test setup unchanged.
 
 Finish the requested rewrite before testing. Follow the [project checks](PRINCIPLES.md#testing-and-verification). Report actual results and remaining uncertainty.
 
